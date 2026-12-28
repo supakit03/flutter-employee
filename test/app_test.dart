@@ -1,0 +1,257 @@
+import 'dart:convert';
+
+import 'package:bizcore_employee/app.dart';
+import 'package:bizcore_employee/data/photos.dart';
+import 'package:bizcore_employee/data/session_store.dart';
+import 'package:bizcore_employee/screens/receipt_form.dart';
+import 'package:bizcore_employee/state/session.dart';
+import 'package:bizcore_employee/widgets/common.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
+);
+
+/// Opens the app with its sample data on a phone of [size].
+Future<void> openSample(WidgetTester tester, {Size size = const Size(390, 844), double text = 1}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  tester.platformDispatcher.textScaleFactorTestValue = text;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpWidget(
+    EmployeeApp(
+      session: Session(MemorySessionStore()),
+      photos: ({required camera}) async => Photo('receipt.png', _png),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await press(tester, 'Try it with sample data');
+}
+
+/// Taps what says [text], after scrolling to it.
+Future<void> press(WidgetTester tester, String text) => tapOn(tester, find.text(text));
+
+Future<void> tapOn(WidgetTester tester, Finder finder) async {
+  final it = finder.hitTestable().evaluate().isEmpty ? finder.last : finder.hitTestable().last;
+  await tester.ensureVisible(it);
+  await tester.pumpAndSettle();
+  await tester.tap(it);
+  await tester.pumpAndSettle();
+}
+
+Finder field(String label) =>
+    find.descendant(of: find.widgetWithText(LabeledField, label), matching: find.byType(TextField));
+
+Future<void> tab(WidgetTester tester, String label) =>
+    tapOn(tester, find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+
+Future<void> back(WidgetTester tester) async {
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('clocks out, and again after going back to work', (tester) async {
+    await openSample(tester);
+    expect(find.text('Working since 08:52'), findsOneWidget);
+    await press(tester, 'Clock out');
+    expect(find.textContaining('08:52 – '), findsOneWidget);
+    await press(tester, 'Clock out again');
+    expect(find.textContaining('Clocked out at'), findsOneWidget);
+  });
+
+  testWidgets('asks for leave and finds it under Requests', (tester) async {
+    await openSample(tester);
+    await press(tester, 'Leave');
+    await press(tester, 'Send for approval');
+    expect(find.text('Pick a kind of leave.'), findsOneWidget);
+    await press(tester, 'Pick one');
+    await press(tester, 'Sick leave');
+    expect(find.text('29 days left'), findsOneWidget);
+    await press(tester, 'First and last day');
+    // Today twice: the first and the last day.
+    final today = find.text('${DateTime.now().day}').hitTestable();
+    await tester.tap(today.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('${DateTime.now().day}').hitTestable().first);
+    await tester.pumpAndSettle();
+    await press(tester, 'Done');
+    expect(find.text('Morning'), findsOneWidget);
+  });
+
+  testWidgets('asks for overtime', (tester) async {
+    await openSample(tester);
+    await press(tester, 'Overtime');
+    await press(tester, 'Send for approval');
+    expect(find.text('Pick when it starts and ends.'), findsOneWidget);
+  });
+
+  testWidgets('claims an expense with a photo and the VAT worked out', (tester) async {
+    await openSample(tester);
+    await press(tester, 'Expense claim');
+    await tester.enterText(field('What was it for?'), 'Paper for the office');
+    await press(tester, 'Add a receipt');
+    await tester.enterText(field('What you paid (THB)'), '1,070');
+    await tester.enterText(field('What you bought'), 'A4 paper');
+    await press(tester, 'Pick one');
+    await press(tester, 'Office supplies');
+    await press(tester, 'I have a tax invoice');
+    expect(tester.widget<TextField>(field('VAT in the amount')).controller!.text, '70');
+    await press(tester, 'Add');
+    expect(find.text('Claiming VAT needs the shop’s name, its tax ID and the invoice number.'), findsOneWidget);
+    await tester.enterText(field('Shop’s name'), 'OfficeMate');
+    await tester.enterText(field('Shop’s tax ID'), '0107536000285');
+    await tester.enterText(field('Tax invoice number'), 'A-1');
+    await press(tester, 'Add');
+    expect(find.text('฿1,070.00'), findsWidgets);
+    await tapOn(tester, find.byIcon(Icons.add_a_photo_outlined));
+    await press(tester, 'Take a photo');
+    expect(find.byTooltip('Remove receipt.png'), findsOneWidget);
+    await press(tester, 'Send');
+    expect(find.text('Claim sent for approval'), findsOneWidget);
+    await tab(tester, 'Requests');
+    await press(tester, 'Paper for the office');
+    expect(find.text('receipt.png'), findsOneWidget);
+    expect(find.text('Take back to change'), findsOneWidget);
+  });
+
+  testWidgets('does not lose a half-filled claim by accident', (tester) async {
+    await openSample(tester);
+    await press(tester, 'Expense claim');
+    await tester.enterText(field('What was it for?'), 'Taxi');
+    await tester.pump();
+    await back(tester);
+    expect(find.text('Leave without saving?'), findsOneWidget);
+    await press(tester, 'Stay here');
+    expect(find.text('Taxi'), findsOneWidget);
+    await back(tester);
+    await press(tester, 'Leave');
+    expect(find.text('Working since 08:52'), findsOneWidget);
+  });
+
+  testWidgets('changes a rejected claim and sends it again', (tester) async {
+    await openSample(tester);
+    await press(tester, 'Lunch with Siam Home');
+    expect(find.text('Please add the receipt from the café.'), findsOneWidget);
+    await press(tester, 'Change');
+    await tester.enterText(field('Note (optional)'), 'Receipt added');
+    await press(tester, 'Send');
+    expect(find.text('Waiting'), findsOneWidget);
+  });
+
+  testWidgets('asks for a purchase', (tester) async {
+    await openSample(tester);
+    await press(tester, 'Purchase');
+    await press(tester, 'Add a product');
+    await tester.enterText(find.byType(TextField).last, 'tape');
+    // Waits for the typing to stop, then for the answer.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Work gloves, medium'), findsNothing);
+    await press(tester, 'Packing tape, clear');
+    await tapOn(tester, find.byTooltip('One more'));
+    await tester.enterText(field('Why is it needed?'), 'The last rolls are open');
+    await press(tester, 'Send request');
+    expect(find.text('Purchase request sent'), findsOneWidget);
+    expect(find.text('The last rolls are open'), findsOneWidget);
+  });
+
+  testWidgets('cancels leave only after asking once more', (tester) async {
+    await openSample(tester);
+    await press(tester, 'Annual leave, 2 days');
+    await press(tester, 'Cancel leave');
+    await press(tester, 'Keep it');
+    expect(find.text('Waiting'), findsOneWidget);
+    await press(tester, 'Cancel leave');
+    await tapOn(tester, find.descendant(of: find.byType(BottomSheet), matching: find.byType(FilledButton)));
+    // Under the status and in the message.
+    expect(find.text('Cancelled'), findsNWidgets(2));
+    expect(find.text('Cancel leave'), findsNothing);
+  });
+
+  testWidgets('shows leave left, past months and a payslip', (tester) async {
+    await openSample(tester);
+    await tab(tester, 'Time');
+    await tapOn(tester, find.byTooltip('Month before'));
+    expect(find.text('Worked'), findsOneWidget);
+    await tapOn(tester, find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Leave')));
+    // Eight, or ten when the waiting trip falls in the next year.
+    expect(find.textContaining(RegExp(r'^(8|10) days left$')), findsOneWidget);
+    await tab(tester, 'Pay');
+    await tapOn(tester, find.textContaining('฿').first);
+    expect(find.text('Total taken off'), findsOneWidget);
+  });
+
+  testWidgets('leaving the sample data goes back to the start', (tester) async {
+    await openSample(tester);
+    await tab(tester, 'Account');
+    expect(find.text('EMP-0017'), findsOneWidget);
+    await press(tester, 'Leave sample data');
+    expect(find.text('Continue'), findsOneWidget);
+  });
+
+  // A small phone with large text, and a phone held sideways. Anything that
+  // doesn't fit fails the test by itself.
+  for (final (name, size, text) in [
+    ('a small phone with large text', const Size(320, 568), 2.0),
+    ('a phone held sideways', const Size(844, 390), 1.0),
+  ]) {
+    testWidgets('fits $name', (tester) async {
+      await openSample(tester, size: size, text: text);
+      for (final what in ['Leave', 'Overtime', 'Expense claim', 'Purchase']) {
+        await press(tester, what);
+        await back(tester);
+      }
+      await press(tester, 'Expense claim');
+      await press(tester, 'Add a receipt');
+      await press(tester, 'I have a tax invoice');
+      await tapOn(tester, find.byTooltip('Close'));
+      await back(tester);
+      await tab(tester, 'Requests');
+      for (final title in ['Annual leave, 2 days', 'Trip to see Paper Co']) {
+        await press(tester, title);
+        await back(tester);
+      }
+      await press(tester, 'New');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tab(tester, 'Time');
+      await tapOn(tester, find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Leave')));
+      await tab(tester, 'Pay');
+      await tapOn(tester, find.textContaining('฿').first);
+      await back(tester);
+      await tab(tester, 'Account');
+    });
+  }
+
+  testWidgets('buttons are big enough to tap and labelled for screen readers', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openSample(tester);
+    Future<void> check() async {
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    }
+
+    await check();
+    for (final t in ['Requests', 'Time', 'Pay', 'Account']) {
+      await tab(tester, t);
+      await check();
+    }
+    await tab(tester, 'Today');
+    await press(tester, 'Expense claim');
+    await check();
+    semantics.dispose();
+  });
+
+  test('amounts as people type them', () {
+    expect(parseAmount('1,250.50'), 1250.5);
+    expect(parseAmount('12.345'), isNull);
+    expect(parseAmount('-1'), isNull);
+    expect(vatInside(1070, 7), 70);
+    expect(vatInside(100, 7), 6.54);
+  });
+}

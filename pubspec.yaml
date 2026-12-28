@@ -1,0 +1,33 @@
+name: bizcore_employee
+description: "BizCore Employee: your time, leave, pay and requests on your phone."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  http: ^1.7.0
+  image_picker: ^1.2.0
+  intl: ^0.20.3
+  material_ui: ^1.1.0
+  open_filex: ^5.0.0
+  path_provider: ^2.1.7
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  fonts:
+    # Inter, as in BizCore (SIL Open Font License, assets/fonts/OFL.txt).
+    # Thai text uses the phone's own Thai font.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf

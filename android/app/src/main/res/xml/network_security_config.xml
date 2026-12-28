@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain http is only for a BizCore on this device or the same network while
+     developing. An address range can't be written here, so the app itself
+     refuses http anywhere else (lib/data/server_address.dart). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true"/>
+</network-security-config>
