@@ -1,0 +1,2 @@
+# Versions released before tagging was automatic, and the commit on main where each one arrived.
+v1.0.0 6293a706ddf9be8a647e45402bb8abf3d7773066
