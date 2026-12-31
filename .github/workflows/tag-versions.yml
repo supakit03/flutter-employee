@@ -1,0 +1,46 @@
+# Marks each released version with a tag on main (v26.1.0.1: the year first), so any version can be found again.
+# The version comes from lib/screens/account.dart. Nothing to do by hand: change the version there and merge.
+# pubspec.yaml takes only three numbers, so there the two middle ones are joined: 26.1.0.1 is written 26.10.1.
+name: Tag versions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - lib/screens/account.dart
+      - .github/old-version-tags.txt
+      - .github/tag-versions.sh
+  workflow_dispatch: # by hand, from the Actions page: also tries the old versions again
+
+permissions:
+  contents: write # to add tags
+
+concurrency:
+  group: tag-versions
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all history and tags
+          filter: blob:none
+      - name: Tag new versions
+        run: bash .github/tag-versions.sh new
+      - name: See if the list of old versions changed
+        id: old
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! git diff --quiet "$BEFORE" HEAD -- .github/old-version-tags.txt; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Tag the old versions
+        if: steps.old.outputs.run == 'true'
+        run: bash .github/tag-versions.sh old
