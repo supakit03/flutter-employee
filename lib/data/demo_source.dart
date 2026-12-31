@@ -9,7 +9,15 @@ import 'models.dart';
 class DemoSource implements EmployeeSource {
   DemoSource({this.delay = Duration.zero, DateTime Function()? now}) : _now = now ?? DateTime.now {
     _requests.addAll([
-      _leave(1, _annual, _workDay(9), _workDay(10), 'Family trip to Chiang Mai', RequestStatus.waiting, -1),
+      _leave(
+        1,
+        _annual,
+        _workDay(9),
+        _nextWorkDay(_workDay(9)),
+        'Family trip to Chiang Mai',
+        RequestStatus.waiting,
+        -1,
+      ),
       _overtime(2, _workDay(-3), '18:00', '21:00', 'January sale packing', RequestStatus.approved, -4),
       _claim(3, _packingTrip, RequestStatus.waiting, -2, 'EC-0042'),
       _purchase(
@@ -70,12 +78,22 @@ class DemoSource implements EmployeeSource {
 
   static bool _weekend(DateTime d) => d.weekday > 5;
 
-  /// The day [offset] days away, moved on past a weekend.
+  bool _dayOff(DateTime d) => _weekend(d) || _holidays.any((h) => h.date == d);
+
+  /// The day [offset] days away, moved on past weekends and holidays.
   DateTime _workDay(int offset) {
     var d = _day(offset);
-    while (_weekend(d)) {
+    while (_dayOff(d)) {
       d = DateTime(d.year, d.month, d.day + (offset < 0 ? -1 : 1));
     }
+    return d;
+  }
+
+  DateTime _nextWorkDay(DateTime after) {
+    var d = after;
+    do {
+      d = DateTime(d.year, d.month, d.day + 1);
+    } while (_dayOff(d));
     return d;
   }
 
