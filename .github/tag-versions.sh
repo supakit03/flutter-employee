@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Marks released versions with tags (vX.Y.Z) on the commit of main where each one arrived.
+# Marks released versions with tags on the commit of main where each one arrived.
+# Since 2026 a version has four parts, the year first (v26.1.0.1). Older ones have three (v3.9.4).
 #   tag-versions.sh new   tags every version on main that has no tag yet
 #   tag-versions.sh old   tags the versions listed in .github/old-version-tags.txt
 # It only adds tags. An existing tag is never moved or removed.
 set -euo pipefail
 
-version_file=pubspec.yaml
+version_file=lib/screens/account.dart # holds the version people see in the app
 old_list=.github/old-version-tags.txt
 failed=0
 
@@ -27,8 +28,12 @@ tag_new() {
   local -A first_commit=()
   # From the newest commit back, until a version that is already tagged or in the old list.
   for commit in $(git rev-list --first-parent HEAD -- "$version_file"); do
-    version=$(git show "$commit:$version_file" | sed -nE 's/^ *"?version"?: *"?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | sed -n 1p)
-    [ -n "$version" ] || continue
+    version=$(git show "$commit:$version_file" | sed -nE "s/^.*const appVersion = '([0-9]+(\.[0-9]+)+)'.*/\1/p" | sed -n 1p)
+    if ! [[ $version =~ ^([0-9]|1[0-9])(\.[0-9]+){2}$ || $version =~ ^[2-9][0-9](\.[0-9]+){3}$ ]]; then
+      echo "::error::\"$version\" in $version_file at $commit is not a version like 26.1.0.1"
+      failed=$((failed + 1))
+      continue
+    fi
     name="v$version"
     if has_tag "$name" || in_old_list "$name"; then break; fi
     first_commit[$name]=$commit # an older commit with the same version replaces a newer one
@@ -47,6 +52,6 @@ tag_old() {
 
 "tag_$1"
 if [ "$failed" -gt 0 ]; then
-  echo "$failed tag(s) were refused."
+  echo "$failed problem(s), listed above."
   exit 1
 fi
