@@ -20,6 +20,16 @@ Future<void> openSample(WidgetTester tester, {Size size = const Size(390, 844), 
   tester.platformDispatcher.textScaleFactorTestValue = text;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  // The on-screen keyboard: opens under a text field and closes after it, as on a phone.
+  void keyboard() {
+    final typing = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+    tester.view.viewInsets = typing
+        ? FakeViewPadding(bottom: size.width > size.height ? 200 : 336)
+        : FakeViewPadding.zero;
+  }
+
+  FocusManager.instance.addListener(keyboard);
+  addTearDown(() => FocusManager.instance.removeListener(keyboard));
   await tester.pumpWidget(
     EmployeeApp(
       session: Session(MemorySessionStore()),
@@ -139,6 +149,22 @@ void main() {
     await tester.enterText(field('Note (optional)'), 'Receipt added');
     await press(tester, 'Send');
     expect(find.text('Waiting'), findsOneWidget);
+  });
+
+  testWidgets('keeps what is typed when the keyboard opens and closes', (tester) async {
+    await openSample(tester);
+    await press(tester, 'Purchase');
+    final why = field('Why is it needed?');
+    await tapOn(tester, why);
+    expect(tester.view.viewInsets.bottom, 336, reason: 'the keyboard is open');
+    await tester.enterText(why, 'The last rolls are open');
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue, reason: 'it stays open while typing');
+    expect(tester.getBottomLeft(why).dy, lessThanOrEqualTo(844 - 336), reason: 'the field is above the keyboard');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(tester.view.viewInsets.bottom, 0);
+    expect(find.text('The last rolls are open'), findsOneWidget);
   });
 
   testWidgets('asks for a purchase', (tester) async {
