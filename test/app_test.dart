@@ -231,7 +231,8 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
   });
 
-  // Every kind of device, upright and sideways. Anything that doesn't fit
+  // Every kind of device, upright and sideways. Phones stay upright, but a split
+  // screen can be as low as a phone on its side. Anything that doesn't fit
   // fails the test by itself.
   for (final (name, size, text) in [
     ('a small phone with large text', const Size(320, 568), 2.0),

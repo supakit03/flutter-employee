@@ -1,4 +1,4 @@
-// Draws the app's screens with its sample data, on a phone and a tablet, upright and sideways:
+// Draws the app's screens with its sample data, on a phone, and on a tablet upright and sideways:
 //   flutter test tool/screenshots_test.dart --dart-define=OUT=/some/folder
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -28,12 +28,10 @@ void main() {
 
   // The room the device keeps for its clock, camera and home bar.
   const upright = EdgeInsets.only(top: 47, bottom: 34);
-  const sideways = EdgeInsets.only(left: 59, right: 59, bottom: 21);
   const tablet = EdgeInsets.only(top: 24, bottom: 20);
   for (final (name, size, edge, dark) in const [
     ('phone', Size(402, 874), upright, false),
     ('phone-dark', Size(402, 874), upright, true),
-    ('phone-sideways', Size(874, 402), sideways, false),
     ('tablet', Size(820, 1180), tablet, false),
     ('tablet-sideways', Size(1180, 820), tablet, false),
     ('tablet-sideways-dark', Size(1180, 820), tablet, true),
