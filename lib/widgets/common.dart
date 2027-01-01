@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/employee_source.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import 'layout.dart';
 import 'loading_ring.dart';
 
 IconData kindIcon(String kind) => switch (kind) {
@@ -15,16 +16,17 @@ IconData kindIcon(String kind) => switch (kind) {
 
 /// Keeps content readable on wide screens.
 class Centered extends StatelessWidget {
-  const Centered({required this.child, super.key});
+  const Centered({required this.child, this.maxWidth = Sizes.maxWidth, super.key});
 
   final Widget child;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) => Center(
     // Only as tall as its content, also at the bottom of a page.
     heightFactor: 1,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: Sizes.maxWidth),
+      constraints: BoxConstraints(maxWidth: maxWidth),
       child: child,
     ),
   );
@@ -32,21 +34,30 @@ class Centered extends StatelessWidget {
 
 /// A white box with a thin line around it.
 class Panel extends StatelessWidget {
-  const Panel({required this.child, this.onTap, this.padding = const EdgeInsets.all(16), super.key});
+  const Panel({
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(16),
+    this.selected = false,
+    super.key,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsets padding;
 
+  /// It is what shows beside the list.
+  final bool selected;
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return Material(
-      color: p.card,
+      color: selected ? p.selected : p.card,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Sizes.radius),
-        side: BorderSide(color: p.line),
+        side: BorderSide(color: selected ? p.link : p.line),
       ),
       child: InkWell(
         onTap: onTap,
@@ -256,32 +267,34 @@ class ValueRow extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: t.bodyMedium!.copyWith(fontWeight: strong ? FontWeight.w700 : FontWeight.w500)),
-                if (detail != null && detail!.isNotEmpty)
-                  Text(detail!, style: t.labelMedium!.copyWith(color: Palette.of(context).quiet)),
-              ],
-            ),
-          ),
-          if (value != null) ...[
-            const SizedBox(width: 16),
-            ConstrainedBox(
-              // A long value wraps before it pushes the title away.
-              constraints: BoxConstraints(maxWidth: MediaQuery.widthOf(context).clamp(0, Sizes.maxWidth) * 0.5),
-              child: Text(
-                value!,
-                textAlign: TextAlign.end,
-                style: t.bodyMedium!.merge(tabular).copyWith(fontWeight: strong ? FontWeight.w700 : null),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: t.bodyMedium!.copyWith(fontWeight: strong ? FontWeight.w700 : FontWeight.w500)),
+                  if (detail != null && detail!.isNotEmpty)
+                    Text(detail!, style: t.labelMedium!.copyWith(color: Palette.of(context).quiet)),
+                ],
               ),
             ),
+            if (value != null) ...[
+              const SizedBox(width: 16),
+              ConstrainedBox(
+                // A long value wraps before it pushes the title away.
+                constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55),
+                child: Text(
+                  value!,
+                  textAlign: TextAlign.end,
+                  style: t.bodyMedium!.merge(tabular).copyWith(fontWeight: strong ? FontWeight.w700 : null),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -328,6 +341,11 @@ const loading = Padding(
   child: Center(child: LoadingRing(label: 'Loading')),
 );
 
+/// Around the content of a tab, and above the device's own bar at the bottom
+/// when the tabs aren't there.
+EdgeInsets tabPadding(BuildContext context) =>
+    EdgeInsets.fromLTRB(Sizes.gutter, 24, Sizes.gutter, 24 + MediaQuery.paddingOf(context).bottom);
+
 /// A tab: a big title, and content that reloads when pulled down.
 class TabPage extends StatelessWidget {
   const TabPage({
@@ -336,6 +354,7 @@ class TabPage extends StatelessWidget {
     required this.onRefresh,
     this.subtitle,
     this.trailing,
+    this.maxWidth = Sizes.maxWidth,
     super.key,
   });
 
@@ -345,6 +364,9 @@ class TabPage extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final List<Widget> children;
 
+  /// [Sizes.maxColumns] when the children make use of a wide screen.
+  final double maxWidth;
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -353,8 +375,9 @@ class TabPage extends StatelessWidget {
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Centered(
+          maxWidth: maxWidth,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(Sizes.gutter, 24, Sizes.gutter, 24),
+            padding: tabPadding(context),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -389,23 +412,56 @@ class TabPage extends StatelessWidget {
 
 /// A screen opened on top of the tabs, with its buttons in reach of a thumb.
 class PushedPage extends StatelessWidget {
-  const PushedPage({required this.title, required this.children, this.buttons = const [], super.key});
+  const PushedPage({
+    required this.title,
+    required this.main,
+    this.top = const [],
+    this.aside = const [],
+    this.buttons = const [],
+    super.key,
+  });
 
   final String title;
-  final List<Widget> children;
+
+  /// Above everything, such as what went wrong.
+  final List<Widget> top;
+  final List<Widget> main;
+
+  /// Under [main] on a phone, and beside them where there is room.
+  final List<Widget> aside;
   final List<Widget> buttons;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-      body: SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        child: Centered(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(Sizes.gutter, 4, Sizes.gutter, 32),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      appBar: AppBar(
+        // Beside a list there is no way back to show.
+        titleSpacing: ModalRoute.of(context)?.impliesAppBarDismissal ?? false ? 0 : Sizes.gutter,
+        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Centered(
+            maxWidth: aside.isEmpty ? Sizes.maxWidth : Sizes.maxColumns,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                Sizes.gutter,
+                4,
+                Sizes.gutter,
+                32 + (buttons.isEmpty ? MediaQuery.paddingOf(context).bottom : 0),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...top,
+                  SideBySide(key: const ValueKey('content'), left: main, right: aside),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -419,9 +475,16 @@ class PushedPage extends StatelessWidget {
               child: SafeArea(
                 top: false,
                 child: Centered(
+                  maxWidth: aside.isEmpty ? Sizes.maxWidth : Sizes.maxColumns,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(Sizes.gutter, 12, Sizes.gutter, 12),
-                    child: Row(spacing: 12, children: [for (final b in buttons) Expanded(child: b)]),
+                    child: LayoutBuilder(
+                      // Under the right-hand column, near the thumb, rather than as wide as a tablet.
+                      builder: (context, box) => Padding(
+                        padding: EdgeInsets.only(left: box.maxWidth >= Sizes.columns ? box.maxWidth / 2 + 12 : 0),
+                        child: Row(spacing: 12, children: [for (final b in buttons) Expanded(child: b)]),
+                      ),
+                    ),
                   ),
                 ),
               ),

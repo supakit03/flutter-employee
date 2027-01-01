@@ -104,8 +104,8 @@ class _PurchaseFormState extends State<PurchaseForm> with Submits {
     return PushedPage(
       title: 'Ask for a purchase',
       buttons: [BusyButton(label: 'Send request', busy: busy, onPressed: _send)],
-      children: [
-        ...errorBox,
+      top: errorBox,
+      main: [
         if (_lines.isNotEmpty) Section(title: 'Products', rows: [for (final l in _lines) _row(l)]),
         OutlinedButton.icon(
           onPressed: _add,
@@ -113,6 +113,8 @@ class _PurchaseFormState extends State<PurchaseForm> with Submits {
           label: Text(_lines.isEmpty ? 'Add a product' : 'Add another product'),
         ),
         const SizedBox(height: 20),
+      ],
+      aside: [
         LabeledField(
           label: 'Why is it needed?',
           child: TextField(
@@ -236,7 +238,7 @@ class _ProductSearchState extends State<ProductSearch> {
   @override
   Widget build(BuildContext context) => PushedPage(
     title: 'Add a product',
-    children: [
+    main: [
       TextField(
         controller: _query,
         autofocus: true,

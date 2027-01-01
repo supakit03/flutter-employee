@@ -90,8 +90,8 @@ class _OvertimeFormState extends State<OvertimeForm> with Submits {
     return PushedPage(
       title: 'Ask for overtime',
       buttons: [BusyButton(label: 'Send for approval', busy: busy, onPressed: _send)],
-      children: [
-        ...errorBox,
+      top: errorBox,
+      main: [
         PickerField(label: 'Day', value: day(_date), icon: Icons.calendar_today_outlined, onTap: _pickDate),
         const SizedBox(height: 16),
         Row(
@@ -115,6 +115,8 @@ class _OvertimeFormState extends State<OvertimeForm> with Submits {
           Notice('${duration(minutes)}${overnight ? ', ending the next day' : ''}.', tone: Tone.quiet),
         ],
         const SizedBox(height: 16),
+      ],
+      aside: [
         LabeledField(
           label: 'Reason (optional)',
           child: TextField(

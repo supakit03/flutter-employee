@@ -23,7 +23,7 @@ Future<void> openFile(BuildContext context, RequestFile file, Uint8List bytes) a
   final result = await OpenFilex.open(copy.path, type: file.contentType);
   if (result.type != ResultType.done) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('No app on this phone can open this file. Open it in BizCore on a computer.')),
+      const SnackBar(content: Text('No app on this device can open this file. Open it in BizCore on a computer.')),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../format.dart';
 import '../state/employee_controller.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart';
 import 'home.dart';
 import 'requests.dart';
 
@@ -50,6 +51,7 @@ class TodayTab extends StatelessWidget {
       return TabPage(
         title: '${_greeting(DateTime.now().hour)}, ${home.firstName}',
         subtitle: DateFormat('EEEE, d MMMM').format(home.today),
+        maxWidth: Sizes.maxColumns,
         onRefresh: app.refresh,
         children: [
           if (app.home.error != null) ...[Notice(app.home.error!, tone: Tone.danger), const SizedBox(height: 12)],
@@ -64,23 +66,29 @@ class TodayTab extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          if (home.isEmployee && home.clock != null) ...[ClockCard(app, home.clock!), const SizedBox(height: 12)],
-          if (asks.isNotEmpty) ...[_Asks(asks, onAsk), const SizedBox(height: 12)],
-          if (app.requests.error != null && app.requests.value == null) ...[
-            const SizedBox(height: 4),
-            Notice(app.requests.error!, tone: Tone.danger),
-          ],
-          if (open.isNotEmpty)
-            Section(
-              title: 'In progress',
-              trailing: TextButton(onPressed: onSeeAll, child: const Text('See all')),
-              rows: [for (final r in open.take(4)) RequestRow(r, app.currency, onTap: () => onShow(r))],
-            ),
-          if (home.holidays.isNotEmpty)
-            Section(
-              title: 'Next holidays',
-              rows: [for (final h in home.holidays) ValueRow(h.name, value: _when(h.date, home.today))],
-            ),
+          SideBySide(
+            left: [
+              if (home.isEmployee && home.clock != null) ...[ClockCard(app, home.clock!), const SizedBox(height: 12)],
+              if (asks.isNotEmpty) ...[_Asks(asks, onAsk), const SizedBox(height: 12)],
+            ],
+            right: [
+              if (app.requests.error != null && app.requests.value == null) ...[
+                const SizedBox(height: 4),
+                Notice(app.requests.error!, tone: Tone.danger),
+              ],
+              if (open.isNotEmpty)
+                Section(
+                  title: 'In progress',
+                  trailing: TextButton(onPressed: onSeeAll, child: const Text('See all')),
+                  rows: [for (final r in open.take(4)) RequestRow(r, app.currency, onTap: () => onShow(r))],
+                ),
+              if (home.holidays.isNotEmpty)
+                Section(
+                  title: 'Next holidays',
+                  rows: [for (final h in home.holidays) ValueRow(h.name, value: _when(h.date, home.today))],
+                ),
+            ],
+          ),
         ],
       );
     },

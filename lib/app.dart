@@ -52,6 +52,15 @@ class _EmployeeAppState extends State<EmployeeApp> {
     debugShowCheckedModeBanner: false,
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
+    builder: (context, child) {
+      // Messages keep the size of a phone on a wide screen.
+      if (MediaQuery.widthOf(context) < Sizes.sideTabs) return child!;
+      final theme = Theme.of(context);
+      return Theme(
+        data: theme.copyWith(snackBarTheme: theme.snackBarTheme.copyWith(width: 480)),
+        child: child!,
+      );
+    },
     home: switch (_stage) {
       SessionStage.starting => const Scaffold(
         body: Center(child: LoadingRing(label: 'Starting')),

@@ -151,47 +151,63 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         AppTab.account,
       ];
       final tab = tabs.contains(_tab) ? _tab : AppTab.today;
+      final width = MediaQuery.widthOf(context);
+      final side = width >= Sizes.sideTabs;
       return Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: IndexedStack(
-            index: tabs.indexOf(tab),
-            children: [
-              for (final t in tabs)
-                // Tabs out of sight don't animate, which would drain the battery.
-                TickerMode(
-                  key: ValueKey(t),
-                  enabled: t == tab,
-                  child: switch (t) {
-                    AppTab.today => TodayTab(
-                      _app,
-                      onAsk: _ask,
-                      onShow: _show,
-                      onSeeAll: () => _open(AppTab.requests),
-                      isDemo: widget.session.isDemo,
-                    ),
-                    AppTab.requests => RequestsTab(_app, onNew: () => _new(home), onShow: _show),
-                    AppTab.time => TimeTab(_app, onAsk: _ask),
-                    AppTab.pay => PayTab(_app),
-                    AppTab.account => AccountTab(session: widget.session, home: home),
-                  },
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (side) _SideTabs(tabs, tab, onOpen: _open, named: width >= Sizes.wideTabs),
+            Expanded(
+              // The same place with either kind of tabs, so turning the device keeps everything.
+              key: const ValueKey('tabs'),
+              child: SafeArea(
+                left: !side,
+                bottom: false,
+                child: IndexedStack(
+                  index: tabs.indexOf(tab),
+                  children: [
+                    for (final t in tabs)
+                      // Tabs out of sight don't animate, which would drain the battery.
+                      TickerMode(
+                        key: ValueKey(t),
+                        enabled: t == tab,
+                        child: switch (t) {
+                          AppTab.today => TodayTab(
+                            _app,
+                            onAsk: _ask,
+                            onShow: _show,
+                            onSeeAll: () => _open(AppTab.requests),
+                            isDemo: widget.session.isDemo,
+                          ),
+                          AppTab.requests => RequestsTab(_app, onNew: () => _new(home), onShow: _show),
+                          AppTab.time => TimeTab(_app, onAsk: _ask),
+                          AppTab.pay => PayTab(_app),
+                          AppTab.account => AccountTab(session: widget.session, home: home),
+                        },
+                      ),
+                  ],
                 ),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: Palette.of(context).line)),
-          ),
-          child: NavigationBar(
-            selectedIndex: tabs.indexOf(tab),
-            onDestinationSelected: (i) => _open(tabs[i]),
-            destinations: [
-              for (final t in tabs)
-                NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selectedIcon), label: t.label),
-            ],
-          ),
-        ),
+        bottomNavigationBar: side
+            ? null
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: Palette.of(context).line)),
+                ),
+                child: NavigationBar(
+                  key: const ValueKey('tab bar'),
+                  selectedIndex: tabs.indexOf(tab),
+                  onDestinationSelected: (i) => _open(tabs[i]),
+                  destinations: [
+                    for (final t in tabs)
+                      NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selectedIcon), label: t.label),
+                  ],
+                ),
+              ),
       );
     },
   );
@@ -217,4 +233,53 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     ),
   );
+}
+
+/// The tabs at the side, on tablets and on phones held sideways.
+class _SideTabs extends StatelessWidget {
+  const _SideTabs(this.tabs, this.tab, {required this.onOpen, required this.named});
+
+  final List<AppTab> tabs;
+  final AppTab tab;
+  final ValueChanged<AppTab> onOpen;
+
+  /// With the names beside the icons instead of under them.
+  final bool named;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        // Also behind the camera of a phone held sideways.
+        color: p.card,
+        border: Border(right: BorderSide(color: p.line)),
+      ),
+      child: SafeArea(
+        right: false,
+        child: NavigationRail(
+          key: const ValueKey('tab bar'),
+          // A phone held sideways may be lower than the five tabs.
+          scrollable: true,
+          extended: named,
+          labelType: named ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+          leading: named
+              ? SizedBox(
+                  width: 184,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text('BizCore Employee', style: Theme.of(context).textTheme.titleMedium),
+                  ),
+                )
+              : null,
+          selectedIndex: tabs.indexOf(tab),
+          onDestinationSelected: (i) => onOpen(tabs[i]),
+          destinations: [
+            for (final t in tabs)
+              NavigationRailDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selectedIcon), label: Text(t.label)),
+          ],
+        ),
+      ),
+    );
+  }
 }

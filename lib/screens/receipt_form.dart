@@ -158,8 +158,8 @@ class _ReceiptFormState extends State<ReceiptForm> with Submits {
           ),
         FilledButton(onPressed: _done, child: Text(widget.receipt == null ? 'Add' : 'Done')),
       ],
-      children: [
-        ...errorBox,
+      top: errorBox,
+      main: [
         LabeledField(
           label: 'What you paid (${widget.currency})',
           child: TextField(
@@ -188,6 +188,8 @@ class _ReceiptFormState extends State<ReceiptForm> with Submits {
           onTap: _pickDate,
         ),
         const SizedBox(height: 12),
+      ],
+      aside: [
         SwitchListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           title: const Text('I have a tax invoice'),

@@ -13,10 +13,13 @@ import 'file_view.dart';
 
 /// One of the person's requests, with what BizCore lets them do with it.
 class RequestScreen extends StatefulWidget {
-  const RequestScreen(this.app, this.request, {super.key});
+  const RequestScreen(this.app, this.request, {this.beside = false, super.key});
 
   final EmployeeController app;
   final MyRequest request;
+
+  /// Shown beside the list of requests, not opened on top of it.
+  final bool beside;
 
   @override
   State<RequestScreen> createState() => _RequestScreenState();
@@ -30,6 +33,14 @@ class _RequestScreenState extends State<RequestScreen> {
   void initState() {
     super.initState();
     _detail.load();
+  }
+
+  @override
+  void didUpdateWidget(RequestScreen old) {
+    super.didUpdateWidget(old);
+    // The list beside it knows something newer, such as an answer.
+    final (a, b) = (old.request, widget.request);
+    if (!_busy && (a.status, a.title, a.amount) != (b.status, b.title, b.amount)) _detail.load();
   }
 
   @override
@@ -72,13 +83,13 @@ class _RequestScreenState extends State<RequestScreen> {
     if (!mounted) return;
     if (done && action.id == 'delete') {
       _say('Deleted');
-      Navigator.of(context).pop();
-      return;
+      // Beside the list, the next one takes its place.
+      if (!widget.beside) return Navigator.of(context).pop();
     }
     await Future.wait([lists, _detail.load()]);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (done) {
+    if (done && action.id != 'delete') {
       _say(switch (action.id) {
         'send' => 'Sent for approval',
         'take_back' => 'Taken back. Change it, then send it again.',
@@ -117,7 +128,7 @@ class _RequestScreenState extends State<RequestScreen> {
                 child: Text(a.label, textAlign: TextAlign.center),
               ),
         ],
-        children: [
+        main: [
           if (d == null && error == null) loading,
           if (d == null && error != null)
             Blank(
@@ -128,6 +139,10 @@ class _RequestScreenState extends State<RequestScreen> {
               onAction: _detail.load,
             ),
           if (d != null) ..._body(context, d),
+        ],
+        aside: [
+          if (d != null && d.facts.isNotEmpty)
+            Section(title: 'Details', rows: [for (final f in d.facts) FactRow(f.label, fact(f, widget.app.currency))]),
         ],
       );
     },
@@ -182,8 +197,6 @@ class _RequestScreenState extends State<RequestScreen> {
           title: d.files.length == 1 ? 'File' : 'Files',
           rows: [for (final f in d.files) _FileRow(f, widget.app)],
         ),
-      if (d.facts.isNotEmpty)
-        Section(title: 'Details', rows: [for (final f in d.facts) FactRow(f.label, fact(f, currency))]),
     ];
   }
 }

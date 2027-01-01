@@ -250,7 +250,7 @@ class _CodeFormState extends State<_CodeForm> with Submits {
         controlAffinity: ListTileControlAffinity.leading,
         value: _remember,
         onChanged: (v) => setState(() => _remember = v ?? false),
-        title: const Text('Remember this phone for 30 days'),
+        title: const Text('Remember this device for 30 days'),
       ),
       const SizedBox(height: 12),
       BusyButton(label: 'Continue', busy: busy, onPressed: _verify),

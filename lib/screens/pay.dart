@@ -5,6 +5,7 @@ import '../format.dart';
 import '../state/employee_controller.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart';
 
 /// The person's own payslips, newest first.
 class PayTab extends StatelessWidget {
@@ -22,61 +23,71 @@ class PayTab extends StatelessWidget {
       final error = app.payslips.error;
       void open(PayslipRow r) =>
           Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PayslipScreen(app, r)));
-      return TabPage(
-        title: 'Pay',
-        onRefresh: app.payslips.load,
-        children: [
-          if (error != null && rows != null) ...[Notice(error, tone: Tone.danger), const SizedBox(height: 12)],
-          if (rows == null && error == null) loading,
-          if (rows == null && error != null)
-            Blank(
-              icon: Icons.cloud_off_outlined,
-              title: 'Couldn’t load your payslips',
-              text: error,
-              action: 'Try again',
-              onAction: app.payslips.load,
-            ),
-          if (rows != null && rows.isEmpty)
-            const Blank(
-              icon: Icons.payments_outlined,
-              title: 'No payslips yet',
-              text: 'A payslip shows up here once the month’s pay is approved.',
-            ),
-          if (rows != null && rows.isNotEmpty) ...[
-            Panel(
-              padding: const EdgeInsets.all(20),
-              onTap: () => open(rows.first),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(monthName(rows.first.month), style: t.titleMedium)),
-                      _paidPill(rows.first),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(money(rows.first.net, app.currency), style: t.headlineMedium!.merge(tabular)),
-                  const SizedBox(height: 4),
-                  Text(_when(rows.first), style: t.bodyMedium!.copyWith(color: p.quiet)),
-                ],
+      return ListAndDetail<PayslipRow>(
+        items: rows ?? const [],
+        idOf: (r) => r.runId,
+        onShow: open,
+        detail: (r) => PayslipScreen(app, r),
+        list: (picked, onTap) => TabPage(
+          title: 'Pay',
+          onRefresh: app.payslips.load,
+          children: [
+            if (error != null && rows != null) ...[Notice(error, tone: Tone.danger), const SizedBox(height: 12)],
+            if (rows == null && error == null) loading,
+            if (rows == null && error != null)
+              Blank(
+                icon: Icons.cloud_off_outlined,
+                title: 'Couldn’t load your payslips',
+                text: error,
+                action: 'Try again',
+                onAction: app.payslips.load,
               ),
-            ),
-            if (rows.length > 1) ...[
-              const SizedBox(height: 12),
-              Section(
-                title: 'Before',
-                rows: [
-                  for (final r in rows.skip(1))
-                    InkWell(
-                      onTap: () => open(r),
-                      child: ValueRow(monthName(r.month), detail: _when(r), value: money(r.net, app.currency)),
+            if (rows != null && rows.isEmpty)
+              const Blank(
+                icon: Icons.payments_outlined,
+                title: 'No payslips yet',
+                text: 'A payslip shows up here once the month’s pay is approved.',
+              ),
+            if (rows != null && rows.isNotEmpty) ...[
+              Panel(
+                padding: const EdgeInsets.all(20),
+                selected: rows.first == picked,
+                onTap: () => onTap(rows.first),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(monthName(rows.first.month), style: t.titleMedium)),
+                        _paidPill(rows.first),
+                      ],
                     ),
-                ],
+                    const SizedBox(height: 8),
+                    Text(money(rows.first.net, app.currency), style: t.headlineMedium!.merge(tabular)),
+                    const SizedBox(height: 4),
+                    Text(_when(rows.first), style: t.bodyMedium!.copyWith(color: p.quiet)),
+                  ],
+                ),
               ),
+              if (rows.length > 1) ...[
+                const SizedBox(height: 12),
+                Section(
+                  title: 'Before',
+                  rows: [
+                    for (final r in rows.skip(1))
+                      ColoredBox(
+                        color: r == picked ? p.selected : Colors.transparent,
+                        child: InkWell(
+                          onTap: () => onTap(r),
+                          child: ValueRow(monthName(r.month), detail: _when(r), value: money(r.net, app.currency)),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ],
-        ],
+        ),
       );
     },
   );
@@ -125,7 +136,7 @@ class _PayslipScreenState extends State<PayslipScreen> {
       final r = s?.row ?? widget.row;
       return PushedPage(
         title: 'Payslip',
-        children: [
+        main: [
           Semantics(header: true, child: Text(monthName(r.month), style: t.titleLarge)),
           const SizedBox(height: 6),
           Text(m(r.net), style: t.headlineMedium!.merge(tabular)),
@@ -164,6 +175,10 @@ class _PayslipScreenState extends State<PayslipScreen> {
                 ValueRow('Total taken off', value: m(r.deductions), strong: true),
               ],
             ),
+          ],
+        ],
+        aside: [
+          if (s != null) ...[
             Section(
               title: 'This year so far',
               rows: [

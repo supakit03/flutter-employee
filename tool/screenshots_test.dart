@@ -1,4 +1,4 @@
-// Draws the app's screens with its sample data, at phone size:
+// Draws the app's screens with its sample data, on a phone and a tablet, upright and sideways:
 //   flutter test tool/screenshots_test.dart --dart-define=OUT=/some/folder
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -26,16 +26,31 @@ void main() {
     await _font('MaterialIcons', '$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
   });
 
-  for (final dark in [false, true]) {
-    testWidgets(dark ? 'dark' : 'light', (tester) async {
+  // The room the device keeps for its clock, camera and home bar.
+  const upright = EdgeInsets.only(top: 47, bottom: 34);
+  const sideways = EdgeInsets.only(left: 59, right: 59, bottom: 21);
+  const tablet = EdgeInsets.only(top: 24, bottom: 20);
+  for (final (name, size, edge, dark) in const [
+    ('phone', Size(402, 874), upright, false),
+    ('phone-dark', Size(402, 874), upright, true),
+    ('phone-sideways', Size(874, 402), sideways, false),
+    ('tablet', Size(820, 1180), tablet, false),
+    ('tablet-sideways', Size(1180, 820), tablet, false),
+    ('tablet-sideways-dark', Size(1180, 820), tablet, true),
+  ]) {
+    testWidgets(name, (tester) async {
       debugDisableShadows = false;
-      final name = dark ? 'dark' : 'light';
-      const size = Size(390, 844);
       tester.view.devicePixelRatio = 2;
       tester.view.physicalSize = size * 2;
-      // Room for the phone's status bar and home bar.
-      tester.view.padding = const FakeViewPadding(top: 94, bottom: 48);
-      tester.view.viewPadding = const FakeViewPadding(top: 94, bottom: 48);
+      final room = FakeViewPadding(
+        left: edge.left * 2,
+        top: edge.top * 2,
+        right: edge.right * 2,
+        bottom: edge.bottom * 2,
+      );
+      tester.view.padding = room;
+      tester.view.viewPadding = room;
+      addTearDown(tester.view.reset);
       tester.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
       final key = GlobalKey();
       await tester.pumpWidget(
@@ -69,9 +84,13 @@ void main() {
       }
 
       Future<void> tab(String label) =>
-          press(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+          press(find.descendant(of: find.byKey(const ValueKey('tab bar')), matching: find.text(label)));
 
-      Future<void> back() => press(find.byType(BackButton));
+      // A tablet shows some things beside the list instead of on top of it.
+      Future<void> back() async {
+        final button = find.byType(BackButton).hitTestable();
+        if (button.evaluate().isNotEmpty) await press(button);
+      }
 
       Finder field(String label) =>
           find.descendant(of: find.widgetWithText(LabeledField, label), matching: find.byType(TextField));
@@ -107,13 +126,14 @@ void main() {
       await back();
       await tab('Requests');
       await shot('09-requests');
-      await press(find.text('Trip to see Paper Co'));
+      await press(find.text('Trip to see Paper Co').first);
       await shot('10-request');
       await back();
       await tab('Time');
       await press(find.byTooltip('Month before'));
       await shot('11-hours');
-      await press(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Leave')));
+      final switches = find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Leave'));
+      if (switches.evaluate().isNotEmpty) await press(switches);
       await shot('12-leave-left');
       await tab('Pay');
       await shot('13-pay');

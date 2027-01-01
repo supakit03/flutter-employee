@@ -24,36 +24,68 @@ class _TimeTabState extends State<TimeTab> {
   bool _leave = false;
 
   @override
-  Widget build(BuildContext context) {
-    final shown = _leave ? widget.app.balances : widget.app.attendance;
-    return ListenableBuilder(
-      listenable: shown,
-      builder: (context, _) => TabPage(
-        title: 'Time',
-        onRefresh: shown.load,
-        children: [
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('Hours')),
-              ButtonSegment(value: true, label: Text('Leave')),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final app = widget.app;
+      // With room for both there is nothing to switch between.
+      final both = box.maxWidth >= Sizes.columns + 2 * Sizes.gutter;
+      return ListenableBuilder(
+        listenable: Listenable.merge([app.attendance, app.balances]),
+        builder: (context, _) {
+          final hours = [_MonthPicker(app), ..._answer(app.attendance, _hours)];
+          final leave = _answer(app.balances, _balances);
+          return TabPage(
+            title: 'Time',
+            maxWidth: both ? Sizes.maxColumns : Sizes.maxWidth,
+            onRefresh: () =>
+                Future.wait([if (both || !_leave) app.attendance.load(), if (both || _leave) app.balances.load()]),
+            children: [
+              if (both)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 24,
+                  children: [
+                    for (final (title, part) in [('Hours', hours), ('Leave', leave)])
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+                            const SizedBox(height: 12),
+                            ...part,
+                          ],
+                        ),
+                      ),
+                  ],
+                )
+              else ...[
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Hours')),
+                    ButtonSegment(value: true, label: Text('Leave')),
+                  ],
+                  selected: {_leave},
+                  onSelectionChanged: (s) => setState(() => _leave = s.first),
+                ),
+                const SizedBox(height: 16),
+                ...(_leave ? leave : hours),
+              ],
             ],
-            selected: {_leave},
-            onSelectionChanged: (s) => setState(() => _leave = s.first),
-          ),
-          const SizedBox(height: 16),
-          if (!_leave) _MonthPicker(widget.app),
-          if (shown.error != null) ...[
-            const SizedBox(height: 8),
-            Notice(shown.error!, tone: Tone.danger),
-          ] else if (shown.value == null)
-            loading,
-          if (_leave && widget.app.balances.value != null) ..._balances(widget.app.balances.value!),
-          if (!_leave && widget.app.attendance.value != null) ..._hours(widget.app.attendance.value!),
-        ],
-      ),
-    );
-  }
+          );
+        },
+      );
+    },
+  );
+
+  List<Widget> _answer<T>(Loader<T> loader, List<Widget> Function(T) show) => [
+    if (loader.error != null) ...[
+      const SizedBox(height: 8),
+      Notice(loader.error!, tone: Tone.danger),
+    ] else if (loader.value == null)
+      loading,
+    if (loader.value case final value?) ...show(value),
+  ];
 
   List<Widget> _balances(List<LeaveBalance> balances) => [
     for (final b in balances) Padding(padding: const EdgeInsets.only(bottom: 10), child: _BalanceCard(b)),
