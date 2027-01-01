@@ -5,8 +5,9 @@ import '../format.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart';
 
-const appVersion = '27.1.0.0';
+const appVersion = '27.1.0.1';
 
 class AccountTab extends StatefulWidget {
   const AccountTab({required this.session, required this.home, super.key});
@@ -36,66 +37,76 @@ class _AccountTabState extends State<AccountTab> {
     final demo = widget.session.isDemo;
     return SingleChildScrollView(
       child: Centered(
+        maxWidth: Sizes.maxColumns,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(Sizes.gutter, 24, Sizes.gutter, 24),
+          padding: tabPadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Semantics(header: true, child: Text('Account', style: t.headlineMedium)),
               const SizedBox(height: 16),
-              Panel(
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 26,
-                      backgroundColor: p.selected,
-                      child: Text(
-                        me.name.isEmpty ? '?' : me.name.characters.first.toUpperCase(),
-                        style: t.titleLarge!.copyWith(color: p.link),
-                      ),
+              SideBySide(
+                left: [
+                  Panel(
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: p.selected,
+                          child: Text(
+                            me.name.isEmpty ? '?' : me.name.characters.first.toUpperCase(),
+                            style: t.titleLarge!.copyWith(color: p.link),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(me.name, style: t.titleMedium),
+                              if (me.jobTitle.isNotEmpty) Text(me.jobTitle, style: t.bodyMedium),
+                              Text(me.email, style: t.bodyMedium!.copyWith(color: p.quiet)),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
+                  ),
+                  const SizedBox(height: 12),
+                  if (e != null) ...[
+                    Panel(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(me.name, style: t.titleMedium),
-                          if (me.jobTitle.isNotEmpty) Text(me.jobTitle, style: t.bodyMedium),
-                          Text(me.email, style: t.bodyMedium!.copyWith(color: p.quiet)),
+                          _Row('Employee number', e.code),
+                          if (e.position != null) ...[_line, _Row('Position', e.position!)],
+                          if (e.department != null) ...[_line, _Row('Department', e.department!)],
+                          if (e.manager != null) ...[_line, _Row('Manager', e.manager!)],
+                          if (e.hireDate != null) ...[_line, _Row('Started', day(e.hireDate!))],
                         ],
                       ),
                     ),
+                    const SizedBox(height: 12),
                   ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (e != null) ...[
-                Panel(
-                  child: Column(
-                    children: [
-                      _Row('Employee number', e.code),
-                      if (e.position != null) ...[_line, _Row('Position', e.position!)],
-                      if (e.department != null) ...[_line, _Row('Department', e.department!)],
-                      if (e.manager != null) ...[_line, _Row('Manager', e.manager!)],
-                      if (e.hireDate != null) ...[_line, _Row('Started', day(e.hireDate!))],
-                    ],
+                ],
+                right: [
+                  Panel(
+                    child: Column(
+                      children: [
+                        _Row('Company', me.company),
+                        _line,
+                        _Row('BizCore', demo ? 'Sample data' : widget.session.server?.host ?? '–'),
+                        _line,
+                        const _Row('App version', appVersion),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              Panel(
-                child: Column(
-                  children: [
-                    _Row('Company', me.company),
-                    _line,
-                    _Row('BizCore', demo ? 'Sample data' : widget.session.server?.host ?? '–'),
-                    _line,
-                    const _Row('App version', appVersion),
-                  ],
-                ),
+                  const SizedBox(height: 24),
+                  OutlinedButton(
+                    onPressed: _busy ? null : _signOut,
+                    child: Text(demo ? 'Leave sample data' : 'Sign out'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              OutlinedButton(onPressed: _busy ? null : _signOut, child: Text(demo ? 'Leave sample data' : 'Sign out')),
             ],
           ),
         ),

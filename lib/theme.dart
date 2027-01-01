@@ -78,8 +78,24 @@ abstract final class Sizes {
   static const radius = 14.0;
   static const button = 52.0;
 
-  /// Forms and lists stop growing here, on tablets and phones held sideways.
+  /// One column of content stops growing here.
   static const maxWidth = 640.0;
+
+  /// Two columns beside each other stop growing here.
+  static const maxColumns = 1040.0;
+
+  /// From here the tabs are at the side instead of the bottom: tablets, and
+  /// phones held sideways, where height is scarce.
+  static const sideTabs = 600.0;
+
+  /// From here the side tabs have their names beside the icons.
+  static const wideTabs = 1100.0;
+
+  /// From here two columns fit beside each other.
+  static const columns = 600.0;
+
+  /// From here a list and what was picked from it fit beside each other.
+  static const split = 700.0;
 }
 
 ThemeData buildTheme(Brightness brightness) {
@@ -175,6 +191,26 @@ ThemeData buildTheme(Brightness brightness) {
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(size: 24, color: s.contains(WidgetState.selected) ? p.link : p.quiet),
       ),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: p.card,
+      indicatorColor: p.selected,
+      minWidth: 80,
+      minExtendedWidth: 216,
+      selectedLabelTextStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+        color: p.link,
+      ),
+      unselectedLabelTextStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+        color: p.quiet,
+      ),
+      selectedIconTheme: IconThemeData(size: 24, color: p.link),
+      unselectedIconTheme: IconThemeData(size: 24, color: p.quiet),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.card,

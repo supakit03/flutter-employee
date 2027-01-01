@@ -5,6 +5,8 @@ import '../format.dart';
 import '../state/employee_controller.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/layout.dart';
+import 'request_detail.dart';
 
 /// Everything the person asked for, newest first.
 class RequestsTab extends StatefulWidget {
@@ -34,62 +36,69 @@ class _RequestsTabState extends State<RequestsTab> {
         for (final r in all ?? const <MyRequest>[])
           if (kind == null || r.kind == kind) r,
       ];
-      return TabPage(
-        title: 'Requests',
-        trailing: FilledButton.icon(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(48, 44),
-            padding: const EdgeInsets.only(left: 14, right: 18),
+      return ListAndDetail<MyRequest>(
+        items: shown,
+        idOf: (r) => (r.kind, r.id),
+        onShow: widget.onShow,
+        detail: (r) => RequestScreen(widget.app, r, beside: true),
+        list: (picked, onTap) => TabPage(
+          title: 'Requests',
+          trailing: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 44),
+              padding: const EdgeInsets.only(left: 14, right: 18),
+            ),
+            onPressed: widget.onNew,
+            icon: const Icon(Icons.add, size: 20),
+            label: const Text('New'),
           ),
-          onPressed: widget.onNew,
-          icon: const Icon(Icons.add, size: 20),
-          label: const Text('New'),
-        ),
-        onRefresh: widget.app.requests.load,
-        children: [
-          if (all == null && error == null) loading,
-          if (all == null && error != null)
-            Blank(
-              icon: Icons.cloud_off_outlined,
-              title: 'Couldn’t load your requests',
-              text: error,
-              action: 'Try again',
-              onAction: widget.app.requests.load,
-            ),
-          if (all != null && error != null) ...[Notice(error, tone: Tone.danger), const SizedBox(height: 12)],
-          if (all != null && all.isEmpty)
-            const Blank(
-              icon: Icons.assignment_outlined,
-              title: 'Nothing asked yet',
-              text: 'Leave, overtime, expenses and purchases you ask for show up here with their answer.',
-            ),
-          if (kinds.length > 1) ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: 8,
-                children: [
-                  for (final (value, label) in [(null, 'All'), for (final k in kinds.entries) (k.key, k.value)])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: kind == value,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _kind = value),
-                    ),
-                ],
+          onRefresh: widget.app.requests.load,
+          children: [
+            if (all == null && error == null) loading,
+            if (all == null && error != null)
+              Blank(
+                icon: Icons.cloud_off_outlined,
+                title: 'Couldn’t load your requests',
+                text: error,
+                action: 'Try again',
+                onAction: widget.app.requests.load,
               ),
-            ),
-            const SizedBox(height: 12),
+            if (all != null && error != null) ...[Notice(error, tone: Tone.danger), const SizedBox(height: 12)],
+            if (all != null && all.isEmpty)
+              const Blank(
+                icon: Icons.assignment_outlined,
+                title: 'Nothing asked yet',
+                text: 'Leave, overtime, expenses and purchases you ask for show up here with their answer.',
+              ),
+            if (kinds.length > 1) ...[
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    for (final (value, label) in [(null, 'All'), for (final k in kinds.entries) (k.key, k.value)])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: kind == value,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _kind = value),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            for (final r in shown)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Panel(
+                  padding: EdgeInsets.zero,
+                  selected: r == picked,
+                  child: RequestRow(r, widget.app.currency, onTap: () => onTap(r)),
+                ),
+              ),
           ],
-          for (final r in shown)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Panel(
-                padding: EdgeInsets.zero,
-                child: RequestRow(r, widget.app.currency, onTap: () => widget.onShow(r)),
-              ),
-            ),
-        ],
+        ),
       );
     },
   );

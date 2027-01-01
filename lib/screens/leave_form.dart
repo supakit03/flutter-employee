@@ -114,8 +114,8 @@ class _LeaveFormState extends State<LeaveForm> with Submits {
       return PushedPage(
         title: 'Ask for leave',
         buttons: [BusyButton(label: 'Send for approval', busy: busy, onPressed: _send)],
-        children: [
-          ...errorBox,
+        top: errorBox,
+        main: [
           PickerField(label: 'Kind of leave', value: _type?.name, hint: 'Pick one', onTap: _pickType),
           if (_type != null && balance != null) ...[
             const SizedBox(height: 6),
@@ -155,6 +155,8 @@ class _LeaveFormState extends State<LeaveForm> with Submits {
             ),
           ],
           const SizedBox(height: 16),
+        ],
+        aside: [
           LabeledField(
             label: 'Reason (optional)',
             child: TextField(

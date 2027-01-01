@@ -99,7 +99,7 @@ class _ClaimFormState extends State<ClaimForm> with Submits {
     final camera = await pickOne(
       context,
       title: 'Photo of a receipt',
-      options: [(true, 'Take a photo', null), (false, 'Pick from this phone', null)],
+      options: [(true, 'Take a photo', null), (false, 'Pick from this device', null)],
     );
     if (camera == null) return;
     try {
@@ -114,7 +114,7 @@ class _ClaimFormState extends State<ClaimForm> with Submits {
       });
     } on PlatformException {
       if (!mounted) return;
-      setState(() => error = 'The app may not use the camera or your photos. Allow it in the phone’s settings.');
+      setState(() => error = 'The app may not use the camera or your photos. Allow it in the device’s settings.');
     }
   }
 
@@ -184,8 +184,8 @@ class _ClaimFormState extends State<ClaimForm> with Submits {
                   OutlinedButton(onPressed: busy ? null : () => _save(send: false), child: const Text('Save')),
                 BusyButton(label: 'Send', busy: busy && _sending, onPressed: busy ? null : () => _save(send: true)),
               ],
-        children: [
-          ...errorBox,
+        top: errorBox,
+        main: [
           if (_loading)
             error == null ? loading : OutlinedButton(onPressed: _load, child: const Text('Try again'))
           else ...[
@@ -223,6 +223,10 @@ class _ClaimFormState extends State<ClaimForm> with Submits {
                 label: Text(_receipts.isEmpty ? 'Add a receipt' : 'Add another receipt'),
               ),
             const SizedBox(height: 20),
+          ],
+        ],
+        aside: [
+          if (!_loading) ...[
             if (_options.files) ...[
               Text('Photos of the receipts', style: t.titleMedium),
               const SizedBox(height: 8),

@@ -56,9 +56,17 @@ Finder field(String label) =>
     find.descendant(of: find.widgetWithText(LabeledField, label), matching: find.byType(TextField));
 
 Future<void> tab(WidgetTester tester, String label) =>
-    tapOn(tester, find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+    tapOn(tester, find.descendant(of: find.byKey(const ValueKey('tab bar')), matching: find.text(label)));
+
+/// Turns the device on its side, or back.
+Future<void> turn(WidgetTester tester) async {
+  tester.view.physicalSize = tester.view.physicalSize.flipped;
+  await tester.pumpAndSettle();
+}
 
 Future<void> back(WidgetTester tester) async {
+  // Beside a list nothing opened on top, so there is nothing to close.
+  if (find.byType(BackButton).hitTestable().evaluate().isEmpty) return;
   await tester.pageBack();
   await tester.pumpAndSettle();
 }
@@ -223,12 +231,19 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
   });
 
-  // A small phone with large text, and a phone held sideways. Anything that
-  // doesn't fit fails the test by itself.
+  // Every kind of device, upright and sideways. Anything that doesn't fit
+  // fails the test by itself.
   for (final (name, size, text) in [
     ('a small phone with large text', const Size(320, 568), 2.0),
-    ('a phone held sideways', const Size(844, 390), 1.0),
-  ]) {
+    ('a small Android phone', const Size(360, 640), 1.0),
+    ('a small Android phone with large text', const Size(360, 640), 1.5),
+    ('an iPhone', const Size(402, 874), 1.0),
+    ('a small Android tablet', const Size(600, 960), 1.0),
+    ('an iPad mini', const Size(744, 1133), 1.0),
+    ('an iPad mini with large text', const Size(744, 1133), 2.0),
+    ('an Android tablet', const Size(800, 1280), 1.0),
+    ('a large iPad', const Size(1032, 1376), 1.0),
+  ].expand((d) => [d, ('${d.$1}, sideways', d.$2.flipped, d.$3)])) {
     testWidgets('fits $name', (tester) async {
       await openSample(tester, size: size, text: text);
       for (final what in ['Leave', 'Overtime', 'Expense claim', 'Purchase']) {
@@ -242,14 +257,16 @@ void main() {
       await back(tester);
       await tab(tester, 'Requests');
       for (final title in ['Annual leave, 2 days', 'Trip to see Paper Co']) {
-        await press(tester, title);
+        await tapOn(tester, find.text(title).first);
         await back(tester);
       }
       await press(tester, 'New');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tab(tester, 'Time');
-      await tapOn(tester, find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Leave')));
+      final switches = find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Leave'));
+      if (switches.evaluate().isNotEmpty) await tapOn(tester, switches);
+      expect(find.textContaining('days left'), findsWidgets);
       await tab(tester, 'Pay');
       await tapOn(tester, find.textContaining('฿').first);
       await back(tester);
@@ -257,25 +274,82 @@ void main() {
     });
   }
 
-  testWidgets('buttons are big enough to tap and labelled for screen readers', (tester) async {
-    final semantics = tester.ensureSemantics();
+  testWidgets('the tabs are at the side where height is scarce or width is plenty', (tester) async {
     await openSample(tester);
-    Future<void> check() async {
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
-    }
-
-    await check();
-    for (final t in ['Requests', 'Time', 'Pay', 'Account']) {
-      await tab(tester, t);
-      await check();
-    }
-    await tab(tester, 'Today');
-    await press(tester, 'Expense claim');
-    await check();
-    semantics.dispose();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await turn(tester);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(NavigationRail), findsOneWidget);
+    await tab(tester, 'Pay');
+    await turn(tester);
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 3, reason: 'still on Pay');
   });
+
+  testWidgets('keeps a half-filled form when the device is turned', (tester) async {
+    await openSample(tester);
+    await press(tester, 'Expense claim');
+    final note = field('Note (optional)');
+    await tester.ensureVisible(note);
+    await tester.enterText(note, 'With the client');
+    await tester.pumpAndSettle();
+    final typing = tester.state(find.descendant(of: note, matching: find.byType(EditableText)));
+    await turn(tester);
+    expect(find.text('With the client'), findsOneWidget);
+    expect(tester.state(find.descendant(of: note, matching: find.byType(EditableText))), same(typing));
+    await turn(tester);
+    expect(find.text('With the client'), findsOneWidget);
+  });
+
+  testWidgets('a tablet shows a request beside the list, and acts on it there', (tester) async {
+    await openSample(tester, size: const Size(1180, 820));
+    await tab(tester, 'Requests');
+    await tapOn(tester, find.text('Lunch with Siam Home').first);
+    expect(find.text('Please add the receipt from the café.'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget, reason: 'the list is still there');
+    await press(tester, 'Delete');
+    await tapOn(tester, find.descendant(of: find.byType(BottomSheet), matching: find.byType(FilledButton)));
+    expect(find.text('Deleted'), findsOneWidget);
+    expect(find.text('Lunch with Siam Home'), findsNothing);
+    expect(find.text('Requests'), findsWidgets, reason: 'the app stays open');
+    await tapOn(tester, find.text('Annual leave, 2 days').first);
+    await press(tester, 'Cancel leave');
+    await tapOn(tester, find.descendant(of: find.byType(BottomSheet), matching: find.byType(FilledButton)));
+    // In the list, in the request, and in the message.
+    expect(find.text('Cancelled'), findsNWidgets(3));
+  });
+
+  testWidgets('turning a small tablet upright keeps the request open', (tester) async {
+    await openSample(tester, size: const Size(960, 600));
+    await tab(tester, 'Requests');
+    await tapOn(tester, find.text('Lunch with Siam Home').first);
+    await turn(tester);
+    expect(find.text('Please add the receipt from the café.'), findsOneWidget);
+    await back(tester);
+    expect(find.text('Please add the receipt from the café.'), findsNothing);
+    expect(find.text('Lunch with Siam Home'), findsOneWidget);
+  });
+
+  for (final size in const [Size(390, 844), Size(844, 390), Size(1180, 820)]) {
+    testWidgets('buttons are big enough to tap and labelled for screen readers at $size', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openSample(tester, size: size);
+      Future<void> check() async {
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+
+      await check();
+      for (final t in ['Requests', 'Time', 'Pay', 'Account']) {
+        await tab(tester, t);
+        await check();
+      }
+      await tab(tester, 'Today');
+      await press(tester, 'Expense claim');
+      await check();
+      semantics.dispose();
+    });
+  }
 
   test('amounts as people type them', () {
     expect(parseAmount('1,250.50'), 1250.5);
