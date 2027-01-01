@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/employee_source.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import 'loading_ring.dart';
 
 IconData kindIcon(String kind) => switch (kind) {
   'requisition' => Icons.shopping_cart_outlined,
@@ -176,12 +177,7 @@ class BusyButton extends StatelessWidget {
     child: FilledButton(
       style: color == null ? null : FilledButton.styleFrom(backgroundColor: color),
       onPressed: busy ? null : onPressed,
-      child: busy
-          ? SizedBox.square(
-              dimension: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5, semanticsLabel: '$label, working'),
-            )
-          : Text(label),
+      child: busy ? LoadingRing.small(label: '$label, working') : Text(label),
     ),
   );
 }
@@ -329,7 +325,7 @@ class FactRow extends StatelessWidget {
 
 const loading = Padding(
   padding: EdgeInsets.only(top: 96),
-  child: Center(child: CircularProgressIndicator(semanticsLabel: 'Loading')),
+  child: Center(child: LoadingRing(label: 'Loading')),
 );
 
 /// A tab: a big title, and content that reloads when pulled down.

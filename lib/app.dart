@@ -6,6 +6,7 @@ import 'screens/home.dart';
 import 'screens/welcome.dart';
 import 'state/session.dart';
 import 'theme.dart';
+import 'widgets/loading_ring.dart';
 
 class EmployeeApp extends StatefulWidget {
   const EmployeeApp({required this.session, this.photos = pickPhoto, super.key});
@@ -53,7 +54,7 @@ class _EmployeeAppState extends State<EmployeeApp> {
     darkTheme: buildTheme(Brightness.dark),
     home: switch (_stage) {
       SessionStage.starting => const Scaffold(
-        body: Center(child: CircularProgressIndicator(semanticsLabel: 'Starting')),
+        body: Center(child: LoadingRing(label: 'Starting')),
       ),
       SessionStage.signedIn => HomeScreen(session: widget.session, photos: widget.photos),
       _ => WelcomeScreen(key: ValueKey(_stage), session: widget.session),

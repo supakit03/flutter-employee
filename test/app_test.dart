@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:bizcore_employee/app.dart';
+import 'package:bizcore_employee/data/demo_source.dart';
 import 'package:bizcore_employee/data/photos.dart';
 import 'package:bizcore_employee/data/session_store.dart';
 import 'package:bizcore_employee/screens/receipt_form.dart';
@@ -79,7 +80,10 @@ void main() {
     expect(find.text('Pick a kind of leave.'), findsOneWidget);
     await press(tester, 'Pick one');
     await press(tester, 'Sick leave');
-    expect(find.text('29 days left'), findsOneWidget);
+    // The sample sick day, three weeks back, counts in the year it was in: early in January that is last year.
+    final balances = await tester.runAsync(() => DemoSource().leaveBalances(DateTime.now().year));
+    final left = balances!.firstWhere((b) => b.type.name == 'Sick leave').left!;
+    expect(find.text('${left.round()} days left'), findsOneWidget);
     await press(tester, 'First and last day');
     // Today twice: the first and the last day.
     final today = find.text('${DateTime.now().day}').hitTestable();
