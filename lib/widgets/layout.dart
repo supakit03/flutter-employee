@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 
 /// Two groups of content: beside each other where there is room, such as on a
-/// tablet or a phone held sideways, and under each other on a phone.
+/// tablet, and under each other on a phone.
 ///
 /// Turning the device keeps what is typed and what is running, because both
 /// ways are the same widgets in the same place.

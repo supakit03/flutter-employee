@@ -235,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   );
 }
 
-/// The tabs at the side, on tablets and on phones held sideways.
+/// The tabs at the side, on tablets.
 class _SideTabs extends StatelessWidget {
   const _SideTabs(this.tabs, this.tab, {required this.onOpen, required this.named});
 
@@ -251,7 +251,7 @@ class _SideTabs extends StatelessWidget {
     final p = Palette.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        // Also behind the camera of a phone held sideways.
+        // Also behind a camera at that edge.
         color: p.card,
         border: Border(right: BorderSide(color: p.line)),
       ),
@@ -259,7 +259,7 @@ class _SideTabs extends StatelessWidget {
         right: false,
         child: NavigationRail(
           key: const ValueKey('tab bar'),
-          // A phone held sideways may be lower than the five tabs.
+          // A split screen may be lower than the five tabs.
           scrollable: true,
           extended: named,
           labelType: named ? NavigationRailLabelType.none : NavigationRailLabelType.all,

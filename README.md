@@ -1,7 +1,7 @@
 # BizCore Employee
 
-An app for what staff do for themselves in BizCore. Built with Flutter for Android phones and tablets, iPhone and iPad,
-upright and sideways.
+An app for what staff do for themselves in BizCore. Built with Flutter for Android phones and tablets, iPhone and iPad.
+Phones stay upright; tablets and iPads also turn sideways.
 
 - **Today:** clock in and out, requests still in progress, and the next holidays.
 - **Requests:** ask for leave, overtime, purchases and money back for expenses (with photos of the receipts), and see
@@ -49,8 +49,8 @@ app, such as `192.168.1.20:3000`. From the Android emulator the address is `10.0
 setting (`BETTER_AUTH_URL`) must be the same address. Plain `http` only works for addresses like these; everything
 else has to be `https`.
 
-`flutter test tool/screenshots_test.dart --dart-define=OUT=<folder>` draws every screen on a phone and a tablet, upright
-and sideways.
+`flutter test tool/screenshots_test.dart --dart-define=OUT=<folder>` draws every screen on a phone, and on a tablet
+upright and sideways.
 
 An iPhone build needs a Mac with Xcode and an Apple developer account.
 
@@ -66,7 +66,9 @@ An iPhone build needs a Mac with Xcode and an Apple developer account.
 The layout follows the width of the window, not the kind of device, so it also fits a split screen. The widths are in
 `Sizes` in `lib/theme.dart`, and the pieces in `lib/widgets/layout.dart`. Under 600 the tabs are at the bottom and
 everything is one column. From 600 the tabs are at the side and content goes in two columns where it fits. From 700
-beside the tabs, Requests and Pay show what you pick next to the list. Turning the device keeps what you typed.
+beside the tabs, Requests and Pay show what you pick next to the list. Turning a tablet keeps what you typed.
+
+Phones are held upright in `MainActivity.kt` (Android) and `Info.plist` (iPhone).
 
 BizCore describes each request and what the person may do with it, so a new kind of request shows up without a new
 version of the app; only its form needs one. The BizCore side is `src/lib/server/employee.ts` in `erp-system`.

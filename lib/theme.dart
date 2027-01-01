@@ -85,7 +85,7 @@ abstract final class Sizes {
   static const maxColumns = 1040.0;
 
   /// From here the tabs are at the side instead of the bottom: tablets, and
-  /// phones held sideways, where height is scarce.
+  /// windows as wide as one.
   static const sideTabs = 600.0;
 
   /// From here the side tabs have their names beside the icons.
