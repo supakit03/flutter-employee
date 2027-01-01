@@ -2,7 +2,7 @@ name: bizcore_employee
 description: "BizCore Employee: your time, leave, pay and requests on your phone."
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 27.10.0+2
 
 environment:
   sdk: ^3.14.4

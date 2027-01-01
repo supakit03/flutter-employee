@@ -7,6 +7,7 @@ import '../format.dart';
 import '../state/employee_controller.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/loading_ring.dart';
 import 'claim_form.dart';
 import 'file_view.dart';
 
@@ -302,12 +303,7 @@ class _FileRowState extends State<_FileRow> {
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: size == null ? null : Text(fileSize(size)),
-      trailing: _busy
-          ? const SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2.5, semanticsLabel: 'Opening'),
-            )
-          : Icon(Icons.chevron_right, color: p.quiet),
+      trailing: _busy ? const LoadingRing.small(label: 'Opening', size: 20) : Icon(Icons.chevron_right, color: p.quiet),
     );
   }
 }

@@ -6,7 +6,7 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-const appVersion = '1.0.0';
+const appVersion = '27.1.0.0';
 
 class AccountTab extends StatefulWidget {
   const AccountTab({required this.session, required this.home, super.key});
