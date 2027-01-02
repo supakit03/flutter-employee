@@ -10,6 +10,8 @@ import '../widgets/common.dart';
 import '../widgets/loading_ring.dart';
 import 'claim_form.dart';
 import 'file_view.dart';
+import 'leave_form.dart';
+import 'overtime_form.dart';
 
 /// One of the person's requests, with what BizCore lets them do with it.
 class RequestScreen extends StatefulWidget {
@@ -56,6 +58,7 @@ class _RequestScreenState extends State<RequestScreen> {
   Future<void> _do(RequestAction action) async {
     if (_busy) return;
     if (action.id == 'edit') return _edit();
+    if (action.id == 'change') return _change();
     String? note;
     if (action.danger || action.note != NoteRule.none) {
       final answer = await showModalBottomSheet<String>(
@@ -97,6 +100,23 @@ class _RequestScreenState extends State<RequestScreen> {
         _ => 'Done',
       });
     }
+  }
+
+  /// Leave or overtime that was sent back: changes it and sends it again.
+  Future<void> _change() async {
+    final form = _detail.value?.form;
+    if (form == null) return;
+    if (widget.app.home.value?.leave == null) return _say('Human Resources is turned off in your company.');
+    final id = widget.request.id;
+    final done = await Navigator.of(context).push(
+      MaterialPageRoute<String>(
+        builder: (_) => widget.request.kind == 'leave'
+            ? LeaveForm(widget.app, id: id, form: form)
+            : OvertimeForm(widget.app, id: id, form: form),
+      ),
+    );
+    await _detail.load();
+    if (done != null && mounted) _say(done);
   }
 
   Future<void> _edit() async {

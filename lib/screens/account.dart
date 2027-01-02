@@ -6,9 +6,10 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/layout.dart';
+import '../widgets/settings.dart';
 import 'unlock.dart';
 
-const appVersion = '27.1.0.3';
+const appVersion = '27.1.0.4';
 
 class AccountTab extends StatefulWidget {
   const AccountTab({required this.session, required this.home, required this.shown, super.key});
@@ -93,6 +94,10 @@ class _AccountTabState extends State<AccountTab> {
                   ],
                 ],
                 right: [
+                  const SettingsTitle('Settings'),
+                  const LookPanel(),
+                  UnlockSwitch(widget.session, shown: widget.shown),
+                  const SettingsTitle('About'),
                   Panel(
                     child: Column(
                       children: [
@@ -104,7 +109,6 @@ class _AccountTabState extends State<AccountTab> {
                       ],
                     ),
                   ),
-                  UnlockSwitch(widget.session, shown: widget.shown),
                   const SizedBox(height: 24),
                   OutlinedButton(
                     onPressed: _busy ? null : _signOut,

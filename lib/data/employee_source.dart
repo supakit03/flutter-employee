@@ -12,7 +12,7 @@ abstract interface class EmployeeSource {
   Future<List<MyRequest>> requests();
   Future<RequestDetail> request(String kind, int id);
 
-  /// [action] is one of the ids in [RequestDetail.actions], except edit.
+  /// [action] is one of the ids in [RequestDetail.actions], except edit and change.
   Future<void> act(String kind, int id, String action, {String? note});
   Future<Uint8List> file(RequestFile file);
 
@@ -22,7 +22,9 @@ abstract interface class EmployeeSource {
   Future<List<PayslipRow>> payslips();
   Future<Payslip> payslip(int runId);
 
+  /// With [id] it changes a request that was sent back, and sends it again.
   Future<void> askLeave({
+    int? id,
     required LeaveType type,
     required DateTime from,
     required DateTime to,
@@ -30,8 +32,14 @@ abstract interface class EmployeeSource {
     String? reason,
   });
 
-  /// Times as "18:00".
-  Future<void> askOvertime({required DateTime date, required String start, required String end, String? reason});
+  /// Times as "18:00". With [id] it changes a request that was sent back.
+  Future<void> askOvertime({
+    int? id,
+    required DateTime date,
+    required String start,
+    required String end,
+    String? reason,
+  });
 
   /// Saves a new claim, or changes claim [id]. Returns its id.
   Future<int> saveClaim(int? id, ClaimDraft claim);

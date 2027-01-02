@@ -212,8 +212,26 @@ class BizCoreClient implements EmployeeSource {
   }
 
   @override
-  Future<RequestDetail> request(String kind, int id) async =>
-      RequestDetail.fromJson(await _api('GET', _request(kind, id)));
+  Future<RequestDetail> request(String kind, int id) async {
+    final json = await _api('GET', _request(kind, id));
+    return RequestDetail.fromJson({...json, ...await _sentBack(kind, id, json)});
+  }
+
+  /// Leave and overtime become a draft only when they were sent back. What to
+  /// change, and why, is with the approvals (BizCore v26.1.0.1 or later).
+  Future<Json> _sentBack(String kind, int id, Json json) async {
+    if (json['status'] != 'draft' || (kind != 'leave' && kind != 'overtime')) return const {};
+    try {
+      final more = await _api('GET', '/api/approvals/mine/$kind/$id');
+      return {
+        for (final key in ['statusLabel', 'decisionNote', 'form']) key: ?more[key],
+      };
+    } on EmployeeException catch (e) {
+      // It can still be sent again or cancelled.
+      if (e.signedOut) rethrow;
+      return const {};
+    }
+  }
 
   @override
   Future<void> act(String kind, int id, String action, {String? note}) =>
@@ -252,14 +270,15 @@ class BizCoreClient implements EmployeeSource {
 
   @override
   Future<void> askLeave({
+    int? id,
     required LeaveType type,
     required DateTime from,
     required DateTime to,
     required LeavePart part,
     String? reason,
   }) => _api(
-    'POST',
-    '$_hr/leave/requests',
+    id == null ? 'POST' : 'PUT',
+    id == null ? '$_hr/leave/requests' : '$_hr/leave/requests/$id',
     body: {
       'leaveTypeId': type.id,
       'startDate': isoDay(from),
@@ -270,12 +289,17 @@ class BizCoreClient implements EmployeeSource {
   );
 
   @override
-  Future<void> askOvertime({required DateTime date, required String start, required String end, String? reason}) =>
-      _api(
-        'POST',
-        '$_hr/overtime',
-        body: {'date': isoDay(date), 'startTime': start, 'endTime': end, 'reason': ?reason},
-      );
+  Future<void> askOvertime({
+    int? id,
+    required DateTime date,
+    required String start,
+    required String end,
+    String? reason,
+  }) => _api(
+    id == null ? 'POST' : 'PUT',
+    id == null ? '$_hr/overtime' : '$_hr/overtime/$id',
+    body: {'date': isoDay(date), 'startTime': start, 'endTime': end, 'reason': ?reason},
+  );
 
   @override
   Future<int> saveClaim(int? id, ClaimDraft claim) async {

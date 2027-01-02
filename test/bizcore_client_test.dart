@@ -207,4 +207,48 @@ void main() {
     expect(options.count(annual, from, from, half: true), 0.5);
     expect(options.count(annual, DateTime(2027, 1, 2), DateTime(2027, 1, 3)), 0);
   });
+
+  test('a sent-back request brings what to change, and the change goes to the same request', () async {
+    final request = {
+      'id': 9,
+      'kind': 'overtime',
+      'kindLabel': 'Overtime',
+      'title': '2 hours',
+      'status': 'draft',
+      'statusLabel': 'Draft',
+      'requestedAt': '2027-01-11T09:00:00Z',
+      'actions': [
+        {'id': 'cancel', 'label': 'Cancel overtime'},
+      ],
+    };
+    answers['/api/employee/requests/overtime/9'] = (_) => json(request);
+
+    // A BizCore without it still shows the rest.
+    final plain = await client.request('overtime', 9);
+    expect(plain.actions.map((a) => a.id), ['cancel']);
+
+    answers['/api/approvals/mine/overtime/9'] = (_) => json({
+      'statusLabel': 'Sent back',
+      'decisionNote': 'It was until 21:00',
+      'form': {'date': '2027-01-10', 'startTime': '18:00', 'endTime': '20:00', 'reason': null},
+    });
+    final back = await client.request('overtime', 9);
+    expect(back.actions.map((a) => a.id), ['change', 'cancel']);
+    expect((back.request.statusLabel, back.decisionNote), ('Sent back', 'It was until 21:00'));
+    expect(back.form!['endTime'], '20:00');
+
+    answers['/api/human-resources/overtime/9'] = (_) => json({'ok': true});
+    await client.askOvertime(id: 9, date: DateTime(2027, 1, 10), start: '18:00', end: '21:00');
+    expect((sent.last.method, sent.last.url.path), ('PUT', '/api/human-resources/overtime/9'));
+
+    answers['/api/human-resources/leave/requests/4'] = (_) => json({'ok': true});
+    await client.askLeave(
+      id: 4,
+      type: const LeaveType(id: 1, name: 'Annual leave'),
+      from: DateTime(2027, 1, 10),
+      to: DateTime(2027, 1, 10),
+      part: LeavePart.full,
+    );
+    expect((sent.last.method, sent.last.url.path), ('PUT', '/api/human-resources/leave/requests/4'));
+  });
 }

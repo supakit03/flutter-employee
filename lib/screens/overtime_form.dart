@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/employee_source.dart';
+import '../data/models.dart';
 import '../format.dart';
 import '../state/employee_controller.dart';
 import '../widgets/common.dart';
 
 /// Asks for overtime. BizCore works out the rate.
 class OvertimeForm extends StatefulWidget {
-  const OvertimeForm(this.app, {super.key});
+  const OvertimeForm(this.app, {this.id, this.form, super.key});
 
   final EmployeeController app;
+
+  /// A request that was sent back, and what it holds.
+  final int? id;
+  final Json? form;
 
   @override
   State<OvertimeForm> createState() => _OvertimeFormState();
@@ -24,11 +29,22 @@ class _OvertimeFormState extends State<OvertimeForm> with Submits {
   @override
   void initState() {
     super.initState();
+    if (widget.form case final f?) {
+      _date = DateTime.parse(f['date'] as String);
+      _start = _time(f['startTime'] as String);
+      _end = _time(f['endTime'] as String);
+      _reason.text = f['reason'] as String? ?? '';
+      return;
+    }
     // Overtime mostly starts when the shift ends.
     if (widget.app.home.value!.clock?.schedule case final s? when s.workDay) {
-      final [h, m] = s.end.split(':');
-      _start = TimeOfDay(hour: int.parse(h), minute: int.parse(m));
+      _start = _time(s.end);
     }
+  }
+
+  static TimeOfDay _time(String text) {
+    final [h, m, ...] = text.split(':');
+    return TimeOfDay(hour: int.parse(h), minute: int.parse(m));
   }
 
   @override
@@ -72,6 +88,7 @@ class _OvertimeFormState extends State<OvertimeForm> with Submits {
       if (_minutes == 0) throw const EmployeeException('The end time must differ from the start time.');
       await widget.app.run(
         widget.app.source.askOvertime(
+          id: widget.id,
           date: _date,
           start: _text(_start!),
           end: _text(_end!),
@@ -88,7 +105,7 @@ class _OvertimeFormState extends State<OvertimeForm> with Submits {
     final minutes = _minutes;
     final overnight = minutes != null && _end!.hour * 60 + _end!.minute < _start!.hour * 60 + _start!.minute;
     return PushedPage(
-      title: 'Ask for overtime',
+      title: widget.id == null ? 'Ask for overtime' : 'Change overtime',
       buttons: [BusyButton(label: 'Send for approval', busy: busy, onPressed: _send)],
       top: errorBox,
       main: [
