@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'cookie_jar.dart';
 import 'employee_source.dart';
 import 'models.dart';
+import 'unlock_key.dart';
 
 /// Whether a password was enough, or a code from an authenticator app is due.
 enum SignInStep { done, code }
@@ -111,6 +112,72 @@ class BizCoreClient implements EmployeeSource {
     }
     cookies.endSession();
     await onCookies?.call();
+  }
+
+  // ── Quick unlock ──────────────────────────────────────────────────────────
+
+  static const _unlock = '/api/account/phone-unlock';
+
+  /// A BizCore without quick unlock answers that it isn't allowed.
+  Future<UnlockRules> unlockRules() async {
+    final res = await _send('GET', _unlock);
+    final json = res.statusCode == 200 ? _object(res) : null;
+    return (
+      allowed: json?['allowed'] == true,
+      canSetUp: json?['canSetUp'] == true,
+      days: (json?['days'] as num?)?.toInt() ?? 1,
+    );
+  }
+
+  /// Makes this phone's key. Only right after the password was typed.
+  Future<({String key, String? biometricKey})> setUpUnlock(String pin, {required bool biometric}) async {
+    final res = await _send('POST', _unlock, body: {'pin': pin, 'biometric': biometric});
+    final json = _object(res);
+    final key = json?['key'];
+    if (res.statusCode != 200 || key is! String) throw _refused(res);
+    return (key: key, biometricKey: json?['biometricKey'] as String?);
+  }
+
+  /// The password was just typed, so the key goes on. False when BizCore has
+  /// no such key for this person.
+  Future<bool> renewUnlock(String key) async {
+    final res = await _send('PUT', _unlock, body: {'key': key});
+    if (res.statusCode == 204) return true;
+    if (res.statusCode == 404) return false;
+    throw _refused(res);
+  }
+
+  /// Signs in with this phone's key and the PIN, or the key kept behind Face ID
+  /// or a fingerprint. Returns null when it worked.
+  Future<({UnlockRefusal why, String message})?> unlock(String key, {String? pin, String? biometricKey}) async {
+    final res = await _send(
+      'POST',
+      '/api/auth/phone-unlock',
+      body: {'key': key, 'pin': ?pin, 'biometricKey': ?biometricKey},
+    );
+    if (res.statusCode == 200 && cookies.hasSession) {
+      _refreshed = _now();
+      return null;
+    }
+    final json = _object(res);
+    final message = json?['message'];
+    final why = switch (json?['code']) {
+      'WRONG_PIN' => UnlockRefusal.wrongPin,
+      'PASSWORD_DUE' => UnlockRefusal.passwordDue,
+      'KEY_ENDED' => UnlockRefusal.ended,
+      _ => null,
+    };
+    if (why != null && message is String) return (why: why, message: message);
+    throw EmployeeException(
+      res.statusCode == 429
+          ? 'Too many tries. Wait a minute and try again.'
+          : 'BizCore couldn’t unlock. Try again, or use your password.',
+    );
+  }
+
+  /// Gives the key back, so it can't be used again.
+  Future<void> forgetUnlock(String key) async {
+    await _send('POST', '/api/auth/phone-unlock/forget', body: {'key': key});
   }
 
   Future<Map<String, dynamic>> _auth(String path, Object body) async {

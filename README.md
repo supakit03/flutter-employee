@@ -24,6 +24,18 @@ Google and Microsoft sign-in aren't in the app yet.
 On Android, take the newest file from **Actions › CI › (a run) › Artifacts › bizcore-employee-android**, unzip it and
 open it on the phone. These files are for testing: remove the old app before installing a newer one.
 
+## Quick unlock
+
+BizCore signs people out after a break (30 minutes unless the company chose otherwise). With quick unlock they go on with
+Face ID, a fingerprint or a 6-digit PIN instead of the full password. It needs a BizCore that has it (v27.1.0.6 or later), and an Admin has to
+turn it on in **Admin Console › Security Policies**; then the app asks each person once after they sign in, and
+**Account** turns it on or off later.
+
+- The phone keeps a random key for that person, never the password or the PIN. BizCore checks the PIN, and the fifth wrong
+  one in a row removes the key.
+- The full password is needed again every 1, 7 or 30 days, as the company chose.
+- It ends on sign-out, a new password, when someone else signs in, or when an Admin removes the phone in Login Sessions.
+
 ## What has to be set up in BizCore
 
 - Hours, leave and pay need the person's sign-in to be linked to their employee record in Human Resources. Without it

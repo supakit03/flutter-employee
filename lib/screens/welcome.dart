@@ -5,6 +5,7 @@ import '../data/employee_source.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'unlock.dart';
 
 /// Everything before the app itself: BizCore's address, sign-in, and the code.
 class WelcomeScreen extends StatelessWidget {
@@ -17,12 +18,16 @@ class WelcomeScreen extends StatelessWidget {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+          padding: sideways(context)
+              ? const EdgeInsets.symmetric(horizontal: 24, vertical: 8)
+              : const EdgeInsets.fromLTRB(24, 24, 24, 32),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
+            constraints: BoxConstraints(maxWidth: sideways(context) && session.stage.pins ? 760 : 420),
             child: switch (session.stage) {
               SessionStage.address => _AddressForm(session),
               SessionStage.code => _CodeForm(session),
+              SessionStage.offer => UnlockOffer(session),
+              SessionStage.locked => UnlockForm(session),
               _ => _SignInForm(session),
             },
           ),
@@ -32,8 +37,18 @@ class WelcomeScreen extends StatelessWidget {
   );
 }
 
-class _Header extends StatelessWidget {
-  const _Header(this.title, this.text);
+/// A phone held sideways: little height, and width for two columns.
+bool sideways(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.height < 480 && size.width >= 560 && MediaQuery.textScalerOf(context).scale(10) <= 15;
+}
+
+extension on SessionStage {
+  bool get pins => this == SessionStage.offer || this == SessionStage.locked;
+}
+
+class WelcomeHeader extends StatelessWidget {
+  const WelcomeHeader(this.title, this.text, {super.key});
 
   final String title;
   final String text;
@@ -85,7 +100,7 @@ class _AddressFormState extends State<_AddressForm> with Submits {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const _Header('BizCore Employee', 'Your hours, leave, pay and requests, in your pocket.'),
+      const WelcomeHeader('BizCore Employee', 'Your hours, leave, pay and requests, in your pocket.'),
       ...errorBox,
       LabeledField(
         label: 'Your company’s BizCore address',
@@ -143,7 +158,7 @@ class _SignInFormState extends State<_SignInForm> with Submits {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Header('Sign in', 'Use the same email and password as BizCore on your computer.'),
+        const WelcomeHeader('Sign in', 'Use the same email and password as BizCore on your computer.'),
         if (widget.session.notice != null && error == null) ...[
           Notice(widget.session.notice!, tone: Tone.quiet),
           const SizedBox(height: 16),
@@ -180,6 +195,8 @@ class _SignInFormState extends State<_SignInForm> with Submits {
         const SizedBox(height: 24),
         BusyButton(label: 'Sign in', busy: busy, onPressed: _signIn),
         const SizedBox(height: 8),
+        if (widget.session.canUnlock)
+          TextButton(onPressed: busy ? null : widget.session.backToUnlock, child: const Text('Back to quick unlock')),
         TextButton(
           onPressed: busy ? null : widget.session.changeServer,
           child: Text('${widget.session.server?.host ?? 'BizCore'} · Change', overflow: TextOverflow.ellipsis),
@@ -218,7 +235,7 @@ class _CodeFormState extends State<_CodeForm> with Submits {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _Header(
+      WelcomeHeader(
         'Enter your code',
         _backup
             ? 'Use one of the backup codes you saved. Each works once.'

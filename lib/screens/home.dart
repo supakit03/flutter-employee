@@ -183,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           AppTab.requests => RequestsTab(_app, onNew: () => _new(home), onShow: _show),
                           AppTab.time => TimeTab(_app, onAsk: _ask),
                           AppTab.pay => PayTab(_app),
-                          AppTab.account => AccountTab(session: widget.session, home: home),
+                          AppTab.account => AccountTab(session: widget.session, home: home, shown: t == tab),
                         },
                       ),
                   ],
