@@ -35,6 +35,8 @@
 	<string>To photograph receipts for your expense claims.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>To add photos of receipts to your expense claims.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Opens the app after a break without typing your password. You choose it yourself.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Needed only when your BizCore runs on a computer in the same network.</string>
 	<key>UIApplicationSceneManifest</key>
