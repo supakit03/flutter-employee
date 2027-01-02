@@ -29,6 +29,16 @@ class DemoSource implements EmployeeSource {
         -8,
       ),
       _claim(5, _clientLunch, RequestStatus.rejected, -12, 'EC-0038', note: 'Please add the receipt from the café.'),
+      _overtime(
+        7,
+        _workDay(-2),
+        '18:00',
+        '20:00',
+        'Stock count',
+        RequestStatus.draft,
+        -2,
+        note: 'The count ended at 21:00. Please change the time.',
+      ),
       _leave(6, _sick, _workDay(-15), _workDay(-15), 'Fever', RequestStatus.approved, -15),
     ]);
   }
@@ -224,6 +234,7 @@ class DemoSource implements EmployeeSource {
           RequestFile(name: f.name, contentType: f.contentType, path: '/${f.id}', size: 184000),
       ],
       decisionNote: r.note,
+      form: r.form,
       actions: switch (kind) {
         'expense_claim' => [
           if (status == RequestStatus.draft) const RequestAction('send', 'Send for approval'),
@@ -235,6 +246,11 @@ class DemoSource implements EmployeeSource {
         ],
         'requisition' when waiting => const [
           RequestAction('cancel', 'Cancel request', note: NoteRule.required, danger: true),
+        ],
+        'overtime' when status == RequestStatus.draft => const [
+          RequestAction('change', 'Change'),
+          RequestAction('send', 'Send again'),
+          RequestAction('cancel', 'Cancel overtime', danger: true),
         ],
         'leave' when waiting => const [RequestAction('cancel', 'Cancel leave', danger: true)],
         'overtime' when waiting => const [RequestAction('cancel', 'Cancel overtime', danger: true)],
@@ -312,8 +328,9 @@ class DemoSource implements EmployeeSource {
     String end,
     String? reason,
     RequestStatus status,
-    int asked,
-  ) {
+    int asked, {
+    String? note,
+  }) {
     int minutes(String t) => int.parse(t.substring(0, 2)) * 60 + int.parse(t.substring(3));
     final hours = ((minutes(end) - minutes(start)) % (24 * 60)) / 60;
     final length = '${hours == hours.roundToDouble() ? hours.round() : hours.toStringAsFixed(1)}';
@@ -325,12 +342,14 @@ class DemoSource implements EmployeeSource {
         title: '$length ${hours == 1 ? 'hour' : 'hours'}, $start–$end',
         subtitle: reason,
         status: status,
-        statusLabel: _labels[status]!,
+        statusLabel: status == RequestStatus.draft ? 'Sent back' : _labels[status]!,
         from: date,
         to: date,
         requestedAt: _asked(asked),
       ),
       facts: [Fact('Time', '$start–$end'), if (reason != null) Fact('Reason', reason)],
+      note: note,
+      form: {'date': isoDay(date), 'startTime': start, 'endTime': end, 'reason': reason},
     );
   }
 
@@ -500,6 +519,7 @@ class DemoSource implements EmployeeSource {
 
   @override
   Future<void> askLeave({
+    int? id,
     required LeaveType type,
     required DateTime from,
     required DateTime to,
@@ -510,15 +530,25 @@ class DemoSource implements EmployeeSource {
       throw const EmployeeException('There are no work days in this leave. Pick other dates.');
     }
     await _answer(
-      () => _requests.add(
-        _leave(_nextId++, type, from, to, reason, RequestStatus.waiting, 0, half: part != LeavePart.full),
+      () => _save(
+        _leave(id ?? _nextId++, type, from, to, reason, RequestStatus.waiting, 0, half: part != LeavePart.full),
       ),
     );
   }
 
   @override
-  Future<void> askOvertime({required DateTime date, required String start, required String end, String? reason}) =>
-      _answer(() => _requests.add(_overtime(_nextId++, date, start, end, reason, RequestStatus.waiting, 0)));
+  Future<void> askOvertime({
+    int? id,
+    required DateTime date,
+    required String start,
+    required String end,
+    String? reason,
+  }) => _answer(() => _save(_overtime(id ?? _nextId++, date, start, end, reason, RequestStatus.waiting, 0)));
+
+  /// Adds a request, in place of the one it changes.
+  void _save(_DemoRequest r) => _requests
+    ..removeWhere((x) => x.request.kind == r.request.kind && x.request.id == r.request.id)
+    ..add(r);
 
   @override
   Future<int> saveClaim(int? id, ClaimDraft claim) => _answer(() {
@@ -596,6 +626,7 @@ class _DemoRequest {
     this.note,
     this.leaveType,
     this.leaveDays = 0,
+    this.form,
   });
 
   final MyRequest request;
@@ -605,6 +636,9 @@ class _DemoRequest {
   final String? note;
   final LeaveType? leaveType;
   final double leaveDays;
+
+  /// What the form to change it holds.
+  final Json? form;
 
   _DemoRequest withStatus(RequestStatus status) => _with(
     MyRequest(
@@ -635,5 +669,6 @@ class _DemoRequest {
     note: note,
     leaveType: leaveType,
     leaveDays: leaveDays,
+    form: form,
   );
 }

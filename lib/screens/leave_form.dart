@@ -8,9 +8,13 @@ import '../widgets/common.dart';
 
 /// Asks for leave, showing how many days it takes and what is left.
 class LeaveForm extends StatefulWidget {
-  const LeaveForm(this.app, {super.key});
+  const LeaveForm(this.app, {this.id, this.form, super.key});
 
   final EmployeeController app;
+
+  /// A request that was sent back, and what it holds.
+  final int? id;
+  final Json? form;
 
   @override
   State<LeaveForm> createState() => _LeaveFormState();
@@ -30,6 +34,16 @@ class _LeaveFormState extends State<LeaveForm> with Submits {
   @override
   void initState() {
     super.initState();
+    if (widget.form case final f?) {
+      _type = _options.types.where((t) => t.id == f['leaveTypeId']).firstOrNull;
+      _dates = DateTimeRange(
+        start: DateTime.parse(f['startDate'] as String),
+        end: DateTime.parse(f['endDate'] as String),
+      );
+      _year = _dates!.start.year;
+      _part = LeavePart.values.firstWhere((p) => p.name == f['part'], orElse: () => LeavePart.full);
+      _reason.text = f['reason'] as String? ?? '';
+    }
     _balances.load();
   }
 
@@ -91,6 +105,7 @@ class _LeaveFormState extends State<LeaveForm> with Submits {
       if (dates == null) throw const EmployeeException('Pick the dates.');
       await widget.app.run(
         widget.app.source.askLeave(
+          id: widget.id,
           type: type,
           from: dates.start,
           to: dates.end,
@@ -112,7 +127,7 @@ class _LeaveFormState extends State<LeaveForm> with Submits {
       final short = days != null && balance?.left != null && days > balance!.left!;
       final papers = _type?.documentFromDays;
       return PushedPage(
-        title: 'Ask for leave',
+        title: widget.id == null ? 'Ask for leave' : 'Change leave',
         buttons: [BusyButton(label: 'Send for approval', busy: busy, onPressed: _send)],
         top: errorBox,
         main: [

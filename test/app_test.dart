@@ -359,4 +359,20 @@ void main() {
     expect(vatInside(1070, 7), 70);
     expect(vatInside(100, 7), 6.54);
   });
+
+  testWidgets('overtime that was sent back can be changed and sent again', (tester) async {
+    await openSample(tester);
+    await tab(tester, 'Requests');
+    await tapOn(tester, find.textContaining('18:00–20:00'));
+    expect(find.textContaining('The count ended at 21:00'), findsWidgets);
+    await press(tester, 'Change');
+    expect(find.text('Change overtime'), findsOneWidget);
+    expect(find.text('Stock count'), findsOneWidget);
+    expect(find.textContaining('20:00'), findsWidgets);
+    await tester.enterText(find.byType(TextField).last, 'Stock count, longer');
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.byType(FilledButton));
+    expect(find.text('Waiting'), findsWidgets);
+    expect(find.text('Stock count, longer'), findsWidgets);
+  });
 }

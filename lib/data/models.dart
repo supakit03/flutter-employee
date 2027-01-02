@@ -418,6 +418,7 @@ class RequestDetail {
     this.warnings = const [],
     this.decisionNote,
     this.actions = const [],
+    this.form,
   });
 
   factory RequestDetail.fromJson(Json j) => RequestDetail(
@@ -428,7 +429,11 @@ class RequestDetail {
     files: [for (final f in _maps(j['files'])) RequestFile.fromJson(f)],
     warnings: (j['warnings'] as List? ?? const []).cast<String>(),
     decisionNote: j['decisionNote'] as String?,
-    actions: [for (final a in _maps(j['actions'])) RequestAction.fromJson(a)],
+    actions: [
+      if (j['form'] is Json) const RequestAction('change', 'Change'),
+      for (final a in _maps(j['actions'])) RequestAction.fromJson(a),
+    ],
+    form: j['form'] is Json ? j['form'] as Json : null,
   );
 
   final MyRequest request;
@@ -439,6 +444,10 @@ class RequestDetail {
   final List<String> warnings;
   final String? decisionNote;
   final List<RequestAction> actions;
+
+  /// What leave or overtime that was sent back holds now, for the "change"
+  /// action. By BizCore's names.
+  final Json? form;
 }
 
 // ── Time ────────────────────────────────────────────────────────────────────

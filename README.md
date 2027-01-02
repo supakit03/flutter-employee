@@ -6,6 +6,7 @@ Phones stay upright; tablets and iPads also turn sideways.
 - **Today:** clock in and out, requests still in progress, and the next holidays.
 - **Requests:** ask for leave, overtime, purchases and money back for expenses (with photos of the receipts), and see
   the answers. Change, send again or cancel what BizCore still lets you.
+  Changing leave or overtime that was sent back needs BizCore v26.1.0.1 or later.
 - **Time:** your hours per month, late days and overtime, and the leave you have left.
 - **Pay:** your payslips, once a pay run is approved.
 
@@ -35,6 +36,11 @@ turn it on in **Admin Console › Security Policies**; then the app asks each pe
   one in a row removes the key.
 - The full password is needed again every 1, 7 or 30 days, as the company chose.
 - It ends on sign-out, a new password, when someone else signs in, or when an Admin removes the phone in Login Sessions.
+
+## Settings
+
+**Account** has the same settings as the other BizCore apps, such as a light or dark look (or as the device is set). The
+look is kept on the phone, also after signing out.
 
 ## What has to be set up in BizCore
 
